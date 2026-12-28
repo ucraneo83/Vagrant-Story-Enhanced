@@ -1,0 +1,6 @@
+# Builds the Linux version (Steam Deck). usage (WSL): build_linux.sh
+. ${VSE:-$HOME/VagrantStoryEnhanced}/tools/pc/source.sh
+mkdir -p ~/vs/pc/wrap_linux; [ -e ~/vs/pc/wrap_linux/gdb ] || ln -s ~/vs/pc/wrap/gdb ~/vs/pc/wrap_linux/gdb; for c in gcc g++; do printf '#!/bin/bash\n# Ubuntu checks buffer sizes by default; the game keeps data at places declared smaller, so the check would stop it\nexec /usr/bin/%s "$@" -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0\n' $c > ~/vs/pc/wrap_linux/$c.new; cmp -s ~/vs/pc/wrap_linux/$c.new ~/vs/pc/wrap_linux/$c && rm ~/vs/pc/wrap_linux/$c.new || { mv ~/vs/pc/wrap_linux/$c.new ~/vs/pc/wrap_linux/$c; chmod +x ~/vs/pc/wrap_linux/$c; }; done; export PATH=$HOME/vs/pc/wrap_linux:$PATH   # gdb without root
+export ROOD_ZIG=$HOME/vs/pc/zig/zig-x86_64-linux-0.17.0/zig
+( flock 9; nice -n 10 taskset -c 0-1 python3 pc/tools/build_boot.py --arch 64 --nrd off > ~/vs/pc/build_linux.log 2>&1 ) 9> ~/vs/pc/build.lock || { echo "BUILD FAILED"; grep -nE "error|Error" ~/vs/pc/build_linux.log | head -20; tail -5 ~/vs/pc/build_linux.log; exit 1; }
+E=pc/build/boot64/rood_battle_probe; ls -la $E; echo "newest C library version it needs: $(objdump -T $E | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)"; echo "built $(date +%T)"

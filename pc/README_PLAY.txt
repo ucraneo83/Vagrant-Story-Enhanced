@@ -1,0 +1,106 @@
+VAGRANT STORY ENHANCED - PC version (Windows and Steam Deck)
+
+You need your own disc: Vagrant Story (USA), SLUS-01040, as one .bin file, unpatched.
+SHA1 38c63db6c49a06b91d87cd5a4e31b1ec68fe212c
+Copy it into this folder as   disks/SLUS-01040.bin
+
+START
+  Windows      double-click play.bat
+  Steam Deck   in Desktop Mode copy this folder to the Deck (for example Home/Games), then in Steam: Games > Add a Non-Steam Game >
+               Browse > play.sh. If it does not start: right-click play.sh > Properties > Permissions > Is executable. Then play it
+               from Gaming Mode. Controller layout: "Gamepad with Joystick Trackpad" or any gamepad template.
+  The first start prepares the graphics card and takes longer.
+  Quit: menu (Y) > System > Quit to desktop. Window or full screen: System > Display.
+
+YOUR PLAYSTATION SAVES
+  Copy a memory card file (.mcd, .mcr) to   pc/save/card1.mcd   before the first start. Its saves are imported once; the file stays as it is.
+
+BUTTONS (Xbox names; the game shows the pictures of the pad you use)
+  B confirm, draw the weapon, attack     A cancel, talk, open       X jump        Y menu
+  Left stick walk and run                Right stick turn and tilt the view       Right stick click: view back in line
+  Hold LT: shortcuts. Hold LT and tap RB or LB: choose a weapon, let go of LT: equip it.
+  A as confirm instead: Options > Controls > Cross confirms.
+
+OPTIONS (menu > System)
+  Look               Original or Remastered with one switch, and Quality: Low, Handheld (Steam Deck), Balanced, Fine, High
+  Enhanced balance   our changes to the fights, each with its own switch; off = the original rule
+  Enhanced help      weak-hit notes, weapon switch, chain messages, gear comparison, workshop preview, stick tilt, soft light effects
+  Display            window or full screen, size of the menus (100% on the Steam Deck)
+  Gameplay           fast travel, skipping of charge times, quick slots, save states
+  Plugins            crafting planner, storage extras, targeting help, first-person camera
+  F12 on a keyboard, Back + D-pad up on a pad: photo mode
+
+UPDATES
+  Copy the new version over this folder. Saves (pc/save), settings (pc/user) and the disc are not touched.
+  Steam starts the folder it was given first: a new folder next to the old one (Downloads, "VagrantStoryEnhanced (1)") changes nothing.
+  Check: the menu (Y) shows the build at the bottom left, for example BUILD 15. No number there: build 9 or older.
+
+IF SOMETHING GOES WRONG
+  rood.log in this folder says what happened. Please note the room and what you were doing.
+  Too slow: System > Look: Look remastered and Quality handheld (or low) set everything together again, also a resolution
+  or lighting that was changed on another page.
+
+BUILDS
+  15 (28 December 2026) When the graphics driver fails, the game saves by itself, starts again and goes on where you were. After such a
+  restart a beaten foe or a door's text could hang the game; that no longer happens. Found while the whole game was played through by a
+  script, New Game to the credits: no crash and no scene that does not end.
+  14 (28 December 2026) The song of the opening film no longer breaks up when Start skips the film (it plays on over the title menu,
+                        as on the PlayStation). It now goes on even when the game itself is held up for a moment.
+  13 (27 December 2026) All 92 story scenes that were still missing compared with the PlayStation. Corrected:
+                        Spells, ice, bubbles, shock waves, breath and flashes are as bright and as deep in colour as there (they were paler).
+                        Stained glass, lamps and other glowing spots are no brighter than the scene makes them.
+                        Fades from white at the start of a scene (they were cut off).
+                        The burning city glows red (many faint layers of light had added up to yellow).
+                        Smoke, dust and sparks without black specks and dark rims. Lamps that are out in a room give no light (the dark crypt).
+                        Dark smoke that comes out of a body no longer lies on top of it.
+                        Game Over: no strip of coloured noise at the right edge for a moment.
+                        A sword or arm right at the camera keeps its pattern; no step through a tree next to Ashley; lightning reaches the left edge.
+  12 (27 December 2026) Fine textures on people and rooms in the remastered look: no blocks, edges stay sharp.
+                        System > Graphics > Textures: Pixels (as before), Soft or Fine.
+                        Handheld and Low: the picture is enlarged to the screen along its edges, so outlines have fewer steps
+                        (System > Enhanced help > Fine enlarging).
+  11 (27 December 2026) Opening: titles and credits no longer vanish for a moment when the scene changes, and an old speech bubble no longer
+                        flashes up there ("Agent Merlose."). The end of the scene with Merlose stays black until the title.
+                        Lightning is evenly white (black speckles stayed on roofs and stones).
+                        "The knights are nearly upon us!": the man looks through the half-open door (one plank filled the picture).
+  10 (27 December 2026) The menu shows the build number at the bottom left of its pages. Otherwise the same as build 9.
+  9 (25 December 2026)  Particles (criticals, spells, learned spells, chain abilities) take about half the processor time they did, without a stop at the first.
+                        Comparing gear: the gauges have the same length and scale for every piece; better and worse have a column of their own
+                        with green and red arrows, and are counted at the top.
+                        New page Equipment > Auto equip (LT / RT): the best gear in the bag for attack, magic, defense, a damage type or a
+                        kind of enemy. It shows what would change first; "Put back" returns the old gear.
+                        Drops and chests: the menu is see-through and slides in, so Ashley and the room stay in sight.
+                        The ghost of the abandoned mines has its real body again (it was striped).
+  8 (25 December 2026)  The modern menus wear the game's own artwork: the sword and cross behind them, green rows, the pointer, the item icons
+                        and lettering like the original's. Off again: System > Interface > Menu artwork.
+                        Notes in the item window stay inside it; the map's list of areas no longer runs into the map on the Steam Deck.
+  7 (25 December 2026)  Less work for the graphics card: pictures kept for the smooth motion are copied only where they changed
+                        (10% less time a picture at Handheld, 15% at 3x resolution, on a GTX 1650). The picture is the same.
+                        People blurred right at the camera (the two guards seen from behind): soft, without stripes, and fast.
+                        The menu opens without a stop. Files are read from the disc in larger pieces.
+                        Lists of saves: a used slot always shows its place, HP and time (every second save said only "In use").
+                        Questions with YES and NO (container, overwriting a save) can be answered with left and right.
+                        Graphs of class and affinity: zero in the middle, gain green, loss red, the new value as a number.
+  6 (25 December 2026)  Faster on the Steam Deck: at Handheld the light is worked out at the 3D picture's size instead of for every pixel of
+                        the screen (Enhanced help > Faster light). New quality Low: Handheld without the smooth motion.
+                        Last battle and the dream after it: it rains, and the lightning goes behind the tower, as on the PlayStation.
+  5 (25 December 2026)  "Now loading" could wipe letters, speech bubbles and effects when a load took longer than half a second (dark
+                        scenes, bubbles without text). Effects with several stages take the right next one (a memory was tinted green).
+                        Walls and bars right at the camera no longer stand in front of people. Magic circles have their own colours
+                        and pulse again. Everyone has the round shadow again. The forest's edges fade into the sky.
+                        Original look: no white wall at the camera. Menu at 100% on the Deck: no page is cut at the
+                        top any more; the Ashley page fits 16:10 screens. Commas no longer hide
+                        under letters, and spell names stay readable after hours of play.
+  4 (25 December 2026)  fades to and from black or white reach rooms and people (they stayed lit, or stood in the dark without a room).
+  3 (24 December 2026)  wide picture: people blurred close to the camera were cut off at the sides and too narrow; the white haze round
+                        visions was torn into pieces.
+  2 (24 December 2026)  story scenes compared with the PlayStation: lightning and flashes, pictures behind the room, people close to the
+                        camera (blurred soldiers were broken up), trails in visions and memories, the bright strip at the picture's edge.
+                        Menu: smaller on the Deck, no cut headings, the gauges leave at once. Starts in full screen on the Deck.
+  1 (24 December 2026)  first version
+
+The code this project adds was built with Claude, from Anthropic, under the maintainer's supervision. The code this project adds may be used by asking for permission and quoting the source.
+rood-reverse, rood-boi and the other third-party parts are other people's work and keep their own licenses and credits.
+
+Based on rood-boi and rood-reverse (public domain, CC0); other parts and their licenses are in the folder licenses.
+This folder must not be shared: the program contains text from the game's disc.

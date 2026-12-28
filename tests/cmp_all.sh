@@ -1,0 +1,5 @@
+export PYTHONDONTWRITEBYTECODE=1; P=${VSE:-$HOME/VagrantStoryEnhanced}; mkdir -p ~/vs/runs
+export VS_OFF="$(cat ~/vs/states/inv_offsets.txt)" VS_MAIN=$P/tests/scene_cmp.lua LIMIT=40; i=0
+for c in 1 2 3 4 5 6 7 8 9; do for w in ring menu; do VS_CLASS=$c VS_WAY=$w bash $P/tests/play.sh c-$w-$c ~/vs/states/start-enh.sst $P/tests/scene_switch.lua ~/vs/enh > ~/vs/runs/c-$w-$c.txt 2>&1 & i=$((i+1)); [ $((i%6)) = 0 ] && wait; done; done; wait
+for c in 1 2 3 4 5 6 7 8 9; do grep -hE "^@.*(ring|menu)|ERROR|Unrec" ~/vs/runs/c-ring-$c.txt ~/vs/runs/c-menu-$c.txt | cut -c1-120; done; python3 $P/tests/cmp_dumps.py ~/vs/runs 1 2 3 4 5 6 7 8 9
+mkdir -p ~/vs/runs/cmp; rm -f ~/vs/runs/cmp/*; n=0; for w in ring menu; do for c in 1 2 3 4 5 6 7 8 9; do f=$(ls ~/vs/runs/c-$w-$c/f*.raw 2>/dev/null | tail -1); n=$((n+1)); [ -n "$f" ] && cp $f ~/vs/runs/cmp/f$(printf %06d $n)_$(basename $f | cut -d_ -f2-); done; done; ~/vs/rood-reverse/tools/python/bin/python3 $P/tests/sheet.py $P/tests/shots_cmp.png ~/vs/runs/cmp; rm -f $P/tests/shots_c-*.png

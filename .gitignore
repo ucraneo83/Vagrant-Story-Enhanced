@@ -1,0 +1,31 @@
+# Proprietary, owner-supplied material — never commit or redistribute
+game/
+bios/
+*.bin
+*.cue
+*.img
+*.iso
+*.chd
+*.pbp
+
+# Build output / extracted assets
+releases/*.ppf
+*.o
+*.elf
+*.map
+build/
+dist/
+
+# Tooling scratch
+*.log
+__pycache__/
+.venv/
+
+# Screenshots contain game art
+tests/shots_*.png
+*.ppm
+*.sst
+*.mcd
+*.7z*
+*.zip
+.public-copy

@@ -1,0 +1,1336 @@
+{
+"012-00": {
+"zone": 12,
+"room": 0,
+"event": -1,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"130": 8
+},
+"frames": 623,
+"source": "evt-0508"
+},
+"011-00-e0012": {
+"zone": 11,
+"room": 0,
+"event": 12,
+"cell": [
+7,
+0,
+2,
+0
+],
+"flags": {
+"130": 7
+},
+"frames": 293,
+"source": "evt-0508"
+},
+"016-00-e0017": {
+"zone": 16,
+"room": 0,
+"event": 17,
+"cell": [
+0,
+0,
+0,
+0
+],
+"flags": {},
+"frames": 442,
+"source": "evt-0508"
+},
+"017-00-e0018": {
+"zone": 17,
+"room": 0,
+"event": 18,
+"cell": [
+5,
+0,
+2,
+0
+],
+"flags": {},
+"frames": 285,
+"source": "evt-0508"
+},
+"013-06": {
+"zone": 13,
+"room": 6,
+"event": -1,
+"cell": [
+8,
+0,
+7,
+3
+],
+"flags": {
+"12": 0,
+"13": 0,
+"187": 4,
+"190": 1,
+"191": 2
+},
+"frames": 332,
+"source": "evt-0508"
+},
+"020-00": {
+"zone": 20,
+"room": 0,
+"event": -1,
+"cell": [
+3,
+0,
+13,
+0
+],
+"flags": {
+"12": 0
+},
+"frames": 6251,
+"source": "evt-0508"
+},
+"021-00": {
+"zone": 21,
+"room": 0,
+"event": -1,
+"cell": [
+8,
+0,
+15,
+0
+],
+"flags": {
+"12": 0
+},
+"frames": 5671,
+"source": "evt-0508"
+},
+"012-00-e0080": {
+"zone": 12,
+"room": 0,
+"event": 80,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"130": 8
+},
+"frames": 1812,
+"source": "evt-0505"
+},
+"050-22": {
+"zone": 50,
+"room": 22,
+"event": -1,
+"cell": [
+5,
+0,
+9,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"130": 34,
+"905": 1,
+"40": 0
+},
+"frames": 193,
+"source": "evt-0505"
+},
+"027-01-e0044": {
+"zone": 27,
+"room": 1,
+"event": 44,
+"cell": [
+13,
+0,
+9,
+0
+],
+"flags": {
+"12": 0,
+"13": 0
+},
+"frames": 493,
+"source": "evt-0505"
+},
+"060-00": {
+"zone": 60,
+"room": 0,
+"event": -1,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0
+},
+"frames": 1005,
+"source": "evt-0505"
+},
+"061-00": {
+"zone": 61,
+"room": 0,
+"event": -1,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0
+},
+"frames": 210,
+"source": "evt-0505"
+},
+"062-00": {
+"zone": 62,
+"room": 0,
+"event": -1,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0
+},
+"frames": 3721,
+"source": "evt-0505"
+},
+"063-00": {
+"zone": 63,
+"room": 0,
+"event": -1,
+"cell": [
+8,
+0,
+1,
+0
+],
+"flags": {
+"12": 0
+},
+"frames": 1821,
+"source": "evt-0505"
+},
+"064-00": {
+"zone": 64,
+"room": 0,
+"event": -1,
+"cell": [
+7,
+0,
+2,
+0
+],
+"flags": {
+"12": 0
+},
+"frames": 364,
+"source": "evt-0505"
+},
+"065-00": {
+"zone": 65,
+"room": 0,
+"event": -1,
+"cell": [
+13,
+0,
+9,
+0
+],
+"flags": {
+"12": 0
+},
+"frames": 368,
+"source": "evt-0505"
+},
+"066-00": {
+"zone": 66,
+"room": 0,
+"event": -1,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"13": 0
+},
+"frames": 1956,
+"source": "evt-0505"
+},
+"067-00": {
+"zone": 67,
+"room": 0,
+"event": -1,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"13": 0
+},
+"frames": 2914,
+"source": "evt-0505"
+},
+"068-00": {
+"zone": 68,
+"room": 0,
+"event": -1,
+"cell": [
+0,
+0,
+1,
+0
+],
+"flags": {
+"12": 0,
+"13": 0
+},
+"frames": 1936,
+"source": "evt-0505"
+},
+"040-13": {
+"zone": 40,
+"room": 13,
+"event": -1,
+"cell": [
+7,
+0,
+1,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"130": 42
+},
+"frames": 710,
+"source": "evt-0504"
+},
+"049-09": {
+"zone": 49,
+"room": 9,
+"event": -1,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"130": 58,
+"911": 1
+},
+"frames": 536,
+"source": "evt-0504"
+},
+"049-10-e0073": {
+"zone": 49,
+"room": 10,
+"event": 73,
+"cell": [
+5,
+0,
+8,
+0
+],
+"flags": {
+"13": 0,
+"40": 1,
+"130": 59,
+"911": 1
+},
+"frames": 932,
+"source": "evt-0504"
+},
+"039-00": {
+"zone": 39,
+"room": 0,
+"event": -1,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"130": 63
+},
+"frames": 1196,
+"source": "evt-0504"
+},
+"048-03": {
+"zone": 48,
+"room": 3,
+"event": -1,
+"cell": [
+5,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"293": 0
+},
+"frames": 554,
+"source": "evt-0506"
+},
+"048-03-e0054": {
+"zone": 48,
+"room": 3,
+"event": 54,
+"cell": [
+5,
+0,
+7,
+0
+],
+"flags": {
+"13": 0,
+"40": 1,
+"293": 0
+},
+"frames": 483,
+"source": "evt-0506"
+},
+"051-02": {
+"zone": 51,
+"room": 2,
+"event": -1,
+"cell": [
+5,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"220": 0
+},
+"frames": 449,
+"source": "evt-0506"
+},
+"051-02-e0075": {
+"zone": 51,
+"room": 2,
+"event": 75,
+"cell": [
+5,
+0,
+2,
+0
+],
+"flags": {
+"13": 0,
+"40": 1,
+"220": 0
+},
+"frames": 1579,
+"source": "evt-0506"
+},
+"053-01": {
+"zone": 53,
+"room": 1,
+"event": -1,
+"cell": [
+6,
+0,
+1,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"230": 0
+},
+"frames": 407,
+"source": "evt-0506"
+},
+"053-01-e0060": {
+"zone": 53,
+"room": 1,
+"event": 60,
+"cell": [
+6,
+0,
+1,
+0
+],
+"flags": {
+"13": 0,
+"40": 1,
+"230": 0
+},
+"frames": 1645,
+"source": "evt-0506"
+},
+"022-04": {
+"zone": 22,
+"room": 4,
+"event": -1,
+"cell": [
+10,
+0,
+1,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"280": 0
+},
+"frames": 552,
+"source": "evt-0506"
+},
+"022-04-e0046": {
+"zone": 22,
+"room": 4,
+"event": 46,
+"cell": [
+10,
+0,
+1,
+0
+],
+"flags": {
+"13": 0,
+"40": 1,
+"280": 0
+},
+"frames": 1601,
+"source": "evt-0506"
+},
+"022-00": {
+"zone": 22,
+"room": 0,
+"event": -1,
+"cell": [
+9,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"270": 0
+},
+"frames": 445,
+"source": "evt-0506"
+},
+"022-00-e0029": {
+"zone": 22,
+"room": 0,
+"event": 29,
+"cell": [
+9,
+0,
+2,
+0
+],
+"flags": {
+"13": 0,
+"40": 1,
+"270": 0
+},
+"frames": 535,
+"source": "evt-0506"
+},
+"054-01": {
+"zone": 54,
+"room": 1,
+"event": -1,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"13": 0
+},
+"frames": 267,
+"source": "evt-0506"
+},
+"041-02": {
+"zone": 41,
+"room": 2,
+"event": -1,
+"cell": [
+11,
+0,
+3,
+0
+],
+"flags": {
+"12": 0,
+"13": 0
+},
+"frames": 131,
+"source": "evt-0506"
+},
+"056-14": {
+"zone": 56,
+"room": 14,
+"event": -1,
+"cell": [
+4,
+0,
+2,
+0
+],
+"flags": {
+"12": 0,
+"13": 0
+},
+"frames": 271,
+"source": "evt-0506"
+},
+"050-06": {
+"zone": 50,
+"room": 6,
+"event": -1,
+"cell": [
+4,
+0,
+9,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"200": 0
+},
+"frames": 340,
+"source": "evt-0507"
+},
+"050-06-e0051": {
+"zone": 50,
+"room": 6,
+"event": 51,
+"cell": [
+5,
+0,
+13,
+0
+],
+"flags": {
+"13": 0,
+"200": 0,
+"40": 1
+},
+"frames": 295,
+"source": "evt-0507"
+},
+"050-17-e0063": {
+"zone": 50,
+"room": 17,
+"event": 63,
+"cell": [
+6,
+0,
+9,
+0
+],
+"flags": {
+"13": 0,
+"200": 10,
+"40": 1
+},
+"frames": 198,
+"source": "evt-0507"
+},
+"050-17-e0052": {
+"zone": 50,
+"room": 17,
+"event": 52,
+"cell": [
+6,
+0,
+6,
+0
+],
+"flags": {
+"13": 0,
+"200": 0,
+"40": 1
+},
+"frames": 325,
+"source": "evt-0507"
+},
+"050-22-e0053": {
+"zone": 50,
+"room": 22,
+"event": 53,
+"cell": [
+5,
+0,
+7,
+0
+],
+"flags": {
+"13": 0,
+"230": 0,
+"40": 1
+},
+"frames": 249,
+"source": "evt-0507"
+},
+"040-22": {
+"zone": 40,
+"room": 22,
+"event": -1,
+"cell": [
+0,
+0,
+0,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"210": 10
+},
+"frames": 84,
+"source": "evt-0507"
+},
+"040-22-e0023": {
+"zone": 40,
+"room": 22,
+"event": 23,
+"cell": [
+6,
+0,
+7,
+0
+],
+"flags": {
+"13": 0,
+"210": 10,
+"40": 1
+},
+"frames": 629,
+"source": "evt-0507"
+},
+"055-12": {
+"zone": 55,
+"room": 12,
+"event": -1,
+"cell": [
+6,
+0,
+15,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"918": 0,
+"283": 30
+},
+"frames": 400,
+"source": "evt-0507"
+},
+"055-12-e0068": {
+"zone": 55,
+"room": 12,
+"event": 68,
+"cell": [
+6,
+0,
+15,
+0
+],
+"flags": {
+"13": 0,
+"918": 0,
+"283": 30,
+"40": 1
+},
+"frames": 353,
+"source": "evt-0507"
+},
+"056-22": {
+"zone": 56,
+"room": 22,
+"event": -1,
+"cell": [
+6,
+0,
+3,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"209": 0,
+"216": 0,
+"283": 0
+},
+"frames": 138,
+"source": "evt-0507"
+},
+"056-22-e0074": {
+"zone": 56,
+"room": 22,
+"event": 74,
+"cell": [
+5,
+0,
+4,
+0
+],
+"flags": {
+"13": 0,
+"40": 1
+},
+"frames": 356,
+"source": "evt-0507"
+},
+"051-14-e0076": {
+"zone": 51,
+"room": 14,
+"event": 76,
+"cell": [
+5,
+0,
+6,
+0
+],
+"flags": {
+"13": 0,
+"40": 1
+},
+"frames": 200,
+"source": "evt-0507"
+},
+"022-06": {
+"zone": 22,
+"room": 6,
+"event": -1,
+"cell": [
+5,
+0,
+11,
+0
+],
+"flags": {
+"12": 0,
+"13": 0
+},
+"frames": 105,
+"source": "evt-0507"
+},
+"022-06-e0031": {
+"zone": 22,
+"room": 6,
+"event": 31,
+"cell": [
+5,
+0,
+11,
+0
+],
+"flags": {
+"13": 0,
+"40": 1
+},
+"frames": 400,
+"source": "evt-0507"
+},
+"049-05": {
+"zone": 49,
+"room": 5,
+"event": -1,
+"cell": [
+5,
+0,
+3,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"298": 0
+},
+"frames": 306,
+"source": "evt-0507"
+},
+"049-05-e0058": {
+"zone": 49,
+"room": 5,
+"event": 58,
+"cell": [
+5,
+0,
+9,
+0
+],
+"flags": {
+"13": 0,
+"298": 0,
+"40": 1
+},
+"frames": 225,
+"source": "evt-0507"
+},
+"049-02-e0057": {
+"zone": 49,
+"room": 2,
+"event": 57,
+"cell": [
+5,
+0,
+16,
+0
+],
+"flags": {
+"13": 0,
+"297": 0,
+"40": 1
+},
+"frames": 521,
+"source": "evt-0507"
+},
+"048-15-e0055": {
+"zone": 48,
+"room": 15,
+"event": 55,
+"cell": [
+5,
+0,
+3,
+0
+],
+"flags": {
+"13": 0,
+"295": 0,
+"40": 1
+},
+"frames": 219,
+"source": "evt-0507"
+},
+"053-23": {
+"zone": 53,
+"room": 23,
+"event": -1,
+"cell": [
+6,
+0,
+7,
+0
+],
+"flags": {
+"12": 0,
+"13": 0,
+"230": 0
+},
+"frames": 217,
+"source": "evt-0507"
+},
+"053-23-e0061": {
+"zone": 53,
+"room": 23,
+"event": 61,
+"cell": [
+6,
+0,
+6,
+0
+],
+"flags": {
+"13": 0,
+"230": 0,
+"40": 1
+},
+"frames": 263,
+"source": "evt-0507"
+},
+"053-29-e0062": {
+"zone": 53,
+"room": 29,
+"event": 62,
+"cell": [
+6,
+0,
+3,
+0
+],
+"flags": {
+"13": 0,
+"40": 1
+},
+"frames": 206,
+"source": "evt-0507"
+},
+"031-00-e0050": {
+"zone": 31,
+"room": 0,
+"event": 50,
+"cell": [
+6,
+0,
+10,
+0
+],
+"flags": {
+"13": 0,
+"40": 1
+},
+"frames": 299,
+"source": "evt-0507"
+},
+"025-01": {
+"zone": 25,
+"room": 1,
+"event": -1,
+"cell": [
+8,
+0,
+10,
+0
+],
+"flags": {
+"12": 0,
+"13": 0
+},
+"frames": 186,
+"source": "evt-0507"
+},
+"025-01-e0043": {
+"zone": 25,
+"room": 1,
+"event": 43,
+"cell": [
+8,
+0,
+10,
+0
+],
+"flags": {
+"13": 0,
+"40": 1
+},
+"frames": 350,
+"source": "evt-0507"
+},
+"024-00": {
+"zone": 24,
+"room": 0,
+"event": -1,
+"cell": [
+6,
+0,
+6,
+0
+],
+"flags": {
+"12": 0,
+"13": 0
+},
+"frames": 228,
+"source": "evt-0507"
+},
+"024-00-e0033": {
+"zone": 24,
+"room": 0,
+"event": 33,
+"cell": [
+6,
+0,
+6,
+0
+],
+"flags": {
+"13": 0,
+"40": 1
+},
+"frames": 305,
+"source": "evt-0507"
+},
+"004-00": {
+"zone": 4,
+"room": 0,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 1766,
+"source": "opening / chain"
+},
+"005-00": {
+"zone": 5,
+"room": 0,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 1583,
+"source": "opening / chain"
+},
+"006-00": {
+"zone": 6,
+"room": 0,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 237,
+"source": "opening / chain"
+},
+"006-00-e0007": {
+"zone": 6,
+"room": 0,
+"event": 7,
+"cell": null,
+"flags": {},
+"frames": 262,
+"source": "opening / chain"
+},
+"007-00": {
+"zone": 7,
+"room": 0,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 681,
+"source": "opening / chain"
+},
+"003-00-e0003": {
+"zone": 3,
+"room": 0,
+"event": 3,
+"cell": null,
+"flags": {},
+"frames": 1197,
+"source": "opening / chain"
+},
+"001-01": {
+"zone": 1,
+"room": 1,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 1807,
+"source": "idle"
+},
+"002-01": {
+"zone": 2,
+"room": 1,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 648,
+"source": "idle"
+},
+"003-01": {
+"zone": 3,
+"room": 1,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 1619,
+"source": "idle"
+},
+"004-01": {
+"zone": 4,
+"room": 1,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 1478,
+"source": "idle"
+},
+"005-01": {
+"zone": 5,
+"room": 1,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 1184,
+"source": "idle"
+},
+"005-01-e0014": {
+"zone": 5,
+"room": 1,
+"event": 14,
+"cell": null,
+"flags": {},
+"frames": 2014,
+"source": "idle"
+},
+"005-01-e0015": {
+"zone": 5,
+"room": 1,
+"event": 15,
+"cell": null,
+"flags": {},
+"frames": 804,
+"source": "idle"
+},
+"020-00-e0020": {
+"zone": 20,
+"room": 0,
+"event": 20,
+"cell": null,
+"flags": {},
+"frames": 1313,
+"source": "opening / chain"
+},
+"019-00-e0026": {
+"zone": 19,
+"room": 0,
+"event": 26,
+"cell": null,
+"flags": {},
+"frames": 3017,
+"source": "opening / chain"
+},
+"019-00-e0056": {
+"zone": 19,
+"room": 0,
+"event": 56,
+"cell": null,
+"flags": {},
+"frames": 1991,
+"source": "opening / chain"
+},
+"012-00-e0081": {
+"zone": 12,
+"room": 0,
+"event": 81,
+"cell": null,
+"flags": {},
+"frames": 3409,
+"source": "opening / chain"
+},
+"019-00-e0082": {
+"zone": 19,
+"room": 0,
+"event": 82,
+"cell": null,
+"flags": {},
+"frames": 2453,
+"source": "opening / chain"
+},
+"049-10-e0086": {
+"zone": 49,
+"room": 10,
+"event": 86,
+"cell": null,
+"flags": {},
+"frames": 2931,
+"source": "opening / chain"
+},
+"051-06-e0048": {
+"zone": 51,
+"room": 6,
+"event": 48,
+"cell": null,
+"flags": {},
+"frames": 372,
+"source": "opening / chain"
+},
+"014-00": {
+"zone": 14,
+"room": 0,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 153,
+"source": "room script"
+},
+"024-04": {
+"zone": 24,
+"room": 4,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 250,
+"source": "room script"
+},
+"024-11": {
+"zone": 24,
+"room": 11,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 230,
+"source": "room script"
+},
+"049-01": {
+"zone": 49,
+"room": 1,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 255,
+"source": "room script"
+},
+"049-10": {
+"zone": 49,
+"room": 10,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 477,
+"source": "room script"
+},
+"055-03": {
+"zone": 55,
+"room": 3,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 432,
+"source": "room script"
+},
+"005-00-chain": {
+"zone": 5,
+"room": 0,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 6400,
+"source": "the opening from here to its end: events 4, 5, 6 and 8 in room 8/0, each chained to the one before (alone they stay black)"
+},
+"005-01-chain": {
+"zone": 5,
+"room": 1,
+"event": -1,
+"cell": null,
+"flags": {},
+"frames": 3200,
+"source": "the second opening: events 14 and 15, each chained to the one before"
+}
+}
