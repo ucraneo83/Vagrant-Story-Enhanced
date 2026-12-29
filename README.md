@@ -26,7 +26,7 @@ The scripts were written for one computer and have not been tried on another. [P
 
 ## What was tested
 - The patch: proofs on the game's own machine code (`tests/run_proofs.sh`) and scripted play in PCSX-Redux. See [releases/TESTING.md](releases/TESTING.md).
-- The PC version, build 16: 16 automatic tests, and films of menu, rooms and flashing scenes with Reduced flashing off and on. In build 15 a script played
+- The PC version, build 17: 18 automatic tests, and (build 16) films of menu, rooms and flashing scenes with Reduced flashing off and on. In build 15 a script played
   the main story from New Game to the credits, in stretches and with help at crate puzzles
   ([document 37](documentation/37_whole_game_playthrough.md)). Optional areas, a second game and normal difficulty have not been played through.
 

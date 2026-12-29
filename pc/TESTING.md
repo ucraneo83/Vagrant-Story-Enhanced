@@ -16,6 +16,10 @@ First check the number at the bottom left of the menu (Y): it must be the build 
 2. Cast spells and watch the opening with its lightning. Light should swell instead of flash.
 3. Does the game run as fast as with it off?
 
+## God mode (menu > System > Accessibility, off until you turn it on)
+For looking at many places quickly. Ashley loses no HP, cannot die, and a fall into a pit puts him back at the door. Please note anything that still
+hurts or kills him. For judging how hard a fight is, turn it off.
+
 ## Settings
 1. Each page once. Every row should do what its text says and still be set after quitting and starting again.
 2. An update copied over the old folder must keep saves, settings and the disc.

@@ -8,7 +8,8 @@ SHA1 38c63db6c49a06b91d87cd5a4e31b1ec68fe212c
 Copy it into this folder as   disks/SLUS-01040.bin
 
 START
-  Windows      double-click play.bat
+  Windows      unpack the .tar.gz (Windows 11: right-click > Extract all; Windows 10: 7-Zip, or in a command prompt
+               tar -xf VagrantStoryEnhanced-Windows.tar.gz), then double-click play.bat
   Steam Deck   in Desktop Mode copy this folder to the Deck (for example Home/Games), then in Steam: Games > Add a Non-Steam Game >
                Browse > play.sh. If it does not start: right-click play.sh > Properties > Permissions > Is executable. Then play it
                from Gaming Mode. Controller layout: "Gamepad with Joystick Trackpad" or any gamepad template.
@@ -29,7 +30,7 @@ OPTIONS (menu > System)
   Picture            window or full screen, smooth motion, brightness
   Widescreen         the shape of the picture
   Graphics           light, resolution, textures
-  Accessibility      Reduced flashing (off until you turn it on), smallest text
+  Accessibility      Reduced flashing, smallest text, God mode for quick test runs (both switches are off until you turn them on)
   Interface          the menus and their size (100% on the Steam Deck), text, button pictures
   Volume, Controls   loudness; the sticks, and Bindings for every key and button
   Game options       fast travel, skipping of charge times, quick slots, save states
@@ -41,7 +42,7 @@ OPTIONS (menu > System)
 UPDATES
   Copy the new version over this folder. Saves (pc/save), settings (pc/user) and the disc are not touched.
   Steam starts the folder it was given first: a new folder next to the old one (Downloads, "VagrantStoryEnhanced (1)") changes nothing.
-  Check: the menu (Y) shows the build at the bottom left, for example BUILD 16. No number there: build 9 or older.
+  Check: the menu (Y) shows the build at the bottom left, for example BUILD 17. No number there: build 9 or older.
 
 IF SOMETHING GOES WRONG
   rood.log in this folder says what happened. Please note the room and what you were doing.
@@ -54,6 +55,9 @@ HOW FAR IT IS TESTED
   (GeForce GTX 1650); nobody has played it for long on Windows. What to try: TESTING.md in this folder.
 
 BUILDS
+  17 (29 December 2026) New: Accessibility > God mode (testing). Ashley loses no HP and cannot die, and a fall into a pit puts him back at the
+                        door. Status effects, wear and RISK stay. Off until you turn it on; with it off the game is the same as before.
+                        CRC32 of the program: Steam Deck (rood) 3ED73693, Windows (rood.exe) 4919D787
   16 (29 December 2026) The settings are in a new order with clearer names: Picture (was Display), Widescreen, Graphics, Accessibility, Interface,
                         Volume (was Audio), Controls, Game options (was Gameplay). Faster light, Fine enlarging and Soft light effects are now
                         under Graphics, Smallest text under Accessibility. Your own settings stay as they are.

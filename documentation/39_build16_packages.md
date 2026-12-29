@@ -18,10 +18,10 @@ The folder `lib` with this computer's C++ library is gone from the Deck package:
 | | |
 |---|---|
 | Steam Deck | `VagrantStoryEnhanced-SteamDeck.tar.gz` |
-| Windows | `VagrantStoryEnhanced-Windows.zip` (was `.tar.gz`) |
+| Windows | `VagrantStoryEnhanced-Windows.tar.gz` (Windows 11 opens it itself, Windows 10 with `tar -xf` or 7-Zip; a `.zip` of 45,000 files was refused by the file store) |
 
 Both unpack into the folder `VagrantStoryEnhanced`, not into one named after the system: updates are copied over the old folder, and Steam starts the folder it was
 given first. `tools/pc/release.sh` now also stops when the program or the guide is not the newest build of the list, when a file is not part of the game, when this
-computer's user name is in a text file, or when the glibc check fails. (Build 15 for Windows carried `speedtest_result.txt`, a scratch file of this computer.)
+computer's user name is in a text file, or when the glibc check fails. The archives carry no owner names. (Build 15 for Windows carried `speedtest_result.txt`, a scratch file of this computer.)
 
 New in the package: a warning about flashing light at the top of the guide, how far each version is tested, and `TESTING.md`, a list of things to try.

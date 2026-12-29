@@ -1,4 +1,4 @@
-"""The System menu as the player sees it: its list, the page Accessibility, Reduced flashing switched on and off there. Pictures in game/PC-tests/uipics. usage: pc_uipics.py PORT CARD"""
+"""The System menu as the player sees it: its list, the page Accessibility, Reduced flashing and God mode switched on and off there. Pictures in game/PC-tests/uipics. usage: pc_uipics.py PORT CARD"""
 import sys, pathlib, json, shutil, time; sys.path.insert(0, str(pathlib.Path(__file__).parent)); import pc_game as P
 R = pathlib.Path(__file__).resolve().parents[1]; O = P.OUTDIR / 'uipics'; shutil.rmtree(O, ignore_errors=True); (O / 'pd/enhanced.look').mkdir(parents=True); (O / 'pd/enhanced.look/settings.json').write_text('{"look": "remastered", "quality": "handheld"}'); bad = 0
 (O / 's.cfg').write_text((R / 'pc/defaults/handheld.cfg').read_text() + 'ui_scale 100\nui_text_min 2.2\n')
@@ -27,6 +27,9 @@ try:
         except OSError: pass   # (being written just now)
         if kept: break
     check('kept in the settings file', kept)
+    god = lambda: int.from_bytes(bytes(g.read(NM['pc_enh_god'], 4)), 'little'); check('God mode off by itself', god() == 0)
+    for _ in range(2): g.press('down', vsyncs=2, settle=8)
+    g.press('right', vsyncs=3, settle=30); check('God mode switched on', god() == 1); pic('god_on'); g.press('left', vsyncs=3, settle=30); check('God mode switched off', god() == 0)
     print('all as expected' if not bad else 'WRONG')
 except BaseException as x: print('STOPPED', type(x).__name__, x, P.log_tail(g, 600))
 finally: P.finish(g)

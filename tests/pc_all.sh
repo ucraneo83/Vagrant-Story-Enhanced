@@ -1,4 +1,4 @@
-# Every no-graphics test of the PC version on the Linux build, four games at a time (about a minute and a half). usage (WSL): pc_all.sh
+# Every no-graphics test of the PC version on the Linux build, four games at a time (two to four minutes). usage (WSL): pc_all.sh
 T=${VSE:-$HOME/VagrantStoryEnhanced}/tests; O=~/vs/pc/tests; mkdir -p $O/log; cd $O; rm -f $O/log/*; C=$O/card.mcd; [ -f $C ] || cp $T/../game/PC-card-copy.mcd $C; nm ~/vs/pc/rood-boi/pc/build/boot64/rood_battle_probe > $O/nm.txt; export PYTHONDONTWRITEBYTECODE=1
 cat > $O/jobs <<X
 equal python3 -u $T/pc_equal.py $C $HOME/vs/pc/cases 47901
@@ -17,6 +17,8 @@ look python3 -u $T/pc_look.py 47910
 same python3 -u $T/pc_rules.py chain $C 47951 1 6 same
 chain python3 -u $T/pc_chain.py $C 8 10
 resume python3 -u $T/pc_resume.py 47961
+god_off python3 -u $T/pc_god.py $C 47971 $HOME/vs/pc/cases 0
+god_on python3 -u $T/pc_god.py $C 47972 $HOME/vs/pc/cases 1
 X
 xargs -P ${JOBS:-4} -L 1 bash -c 'n=$0; timeout ${LIMIT:-100} "$@" > log/$n 2>&1; echo $? >> log/$n' < $O/jobs
-for f in equal switch equip blades shields armor pp_off pp_on menus camera save extras same look chain resume; do echo "[$f] $(grep -E "all as expected|all correct|WRONG|CHECK|STOPPED|Error|lost|switching|did not start" log/$f | cut -c1-230 | tail -4 | tr '\n' ' ')"; done
+for f in equal switch equip blades shields armor pp_off pp_on menus camera save extras same look chain resume god_off god_on; do echo "[$f] $(grep -E "all as expected|all correct|WRONG|CHECK|STOPPED|Error|lost|switching|did not start" log/$f | cut -c1-230 | tail -4 | tr '\n' ' ')"; done

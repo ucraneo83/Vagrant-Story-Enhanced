@@ -21,6 +21,7 @@ int pc_enh_craft = 1;      /* the original-style workshop shows the result while
 
 int pc_enh_fine_scale = 1; /* with small_light: the picture is enlarged along its edges (downsample.glsl) */
 int pc_enh_reduced_flash = 0; /* Accessibility: no large part of the picture brightens quickly (vk_present.c); never on by itself */
+int pc_enh_god = 0; /* Accessibility: God mode, for test runs: Ashley loses no HP and cannot die (enhanced.zig); never on by itself */
 int pc_enh_small_light = 0, pc_enh_small_light_percent = 125; /* the light at the 3D picture's size, not the window's (vk_present.c); its lines, percent of the 3D picture's */
 int pc_enh_small_copy = 1; /* the pictures kept for the smooth motion: only what changed is copied (vk_hw.c); 0: whole, as the base does */
 int pc_enh_menu_art = 1; /* the modern menus in the game's own artwork (ui/ui_art.cpp); 0: the base's plain look */

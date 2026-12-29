@@ -27,6 +27,25 @@ fn saved(comptime carry_name: []const u8, amount: c_int, percent: c_int) c_int {
     return whole;
 }
 
+/// God mode (a testing option, off by default): whether actor `id` is Ashley and loses no HP.
+pub fn god(id: c_int) bool {
+    return id == 0 and on("pc_enh_god");
+}
+
+/// A hit about to take HP from Ashley takes none in God mode, from the whole or from a body part; an instant death is such a hit too.
+/// What else it does (status, wear, MP) stays.
+pub fn shield(hit: *v._hitEntity_t) void {
+    const effect: c_int = psx.getBits(hit, "hpEffect");
+    if ((effect != 1 and effect != 3) or !god(hit.target.targetActor)) return;
+    hit.target.hp = 0;
+    for (0..6) |i| hit.limbs[i].effects.value0 = 0;
+}
+
+/// The HP a fall into a pit costs before Ashley is put back at the door.
+pub fn fallCost(id: c_int) c_int {
+    return if (god(id)) 0 else 20;
+}
+
 const immune_at = 100; // a limb resistance this high is an intended immunity
 const floor_percent = 10;
 
@@ -77,7 +96,9 @@ pub fn actionCost(id: c_uint, actor: ?*v.vs_battle_actor2, stock: c_int) c_int {
 pub fn payActionCost(id: c_uint, actor: ?*v.vs_battle_actor2, update: c_int) callconv(.c) c_int {
     const stats = actor.?;
     const before: c_int = stats.risk;
+    const hp = stats.currentHP;
     const result = c._getActionCost(id, @ptrCast(stats), update);
+    if (god(stats.actorId)) stats.currentHP = hp; // (a Break Art is paid in HP)
     if (update != 0 and on("pc_enh_risk") and stats.actorId == 0 and ((result >> 16) & 0xFF) == c.actionTypeAbility) {
         const action = psx.at(v.g.actions(), id);
         const base: c_int = if (@as(c_int, psx.getBits(action, "type")) == c.actionTypeBaseAttack) stats.weapon.risk else action.cost;

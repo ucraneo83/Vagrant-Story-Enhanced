@@ -48,6 +48,11 @@ sub(B + 'timing_window.zig', imp, ('    if (margin < 2) {\n        margin = 2;\n
 sub(B + 'root.zig', ('pub const charge_skip = @import("charge_skip.zig");\n', 'pub const charge_skip = @import("charge_skip.zig");\npub const enhanced = @import("enhanced.zig");\n'))
 sub('game/ownership.toml', ('    { name = "pc_charge_skip_ability", host = true, zig = "charge_skip.ability" },\n', '    { name = "pc_charge_skip_ability", host = true, zig = "charge_skip.ability" },\n    { name = "pc_enh_probe", host = true, zig = "enhanced.probe" },\n'))
 sub(B + 'timing_window.zig', ('if (c.vs_battle_canTriggerBattleAbility(button) != 0) {', 'if (enhanced.chainAllowed(button) != 0) {'))
+# ---- God mode, for test runs (user's rule of 29 December 2026): every place where Ashley loses HP. The fourth, a Break Art's price, is enhanced.payActionCost
+sub(B + 'apply_battle_ability_effect.zig', imp, ('    const hit = arg0.?;\n    const targetActorId: c_int', '    const hit = arg0.?;\n    enhanced.shield(hit);\n    const targetActorId: c_int'))
+sub(B + 'vs_battle_updateActorStatusTimers.zig', imp, ('                if (hp <= 0) hp = 1;\n', '                if (hp <= 0) hp = 1;\n                if (enhanced.god(a.actorId)) hp = 0;\n'))
+sub(B + 'vs_field_checkAshleyTileTriggers.zig', imp, ('        if (stats.currentHP < 21) {\n', '        const cost = enhanced.fallCost(stats.actorId); // 20\n        if (stats.currentHP <= cost) {\n'), ('@as(c_int, stats.currentHP) - 20); // at least 21', '@as(c_int, stats.currentHP) - cost); // at least 1'),
+    ('        c.vs_battle_queueActorValueLabel(psx.get(actor.stats).?.actorId, 0, std.math.minInt(c_int) | 0x14, 0);\n', '        c.vs_battle_queueActorValueLabel(psx.get(actor.stats).?.actorId, 0, std.math.minInt(c_int) | cost, 0);\n'))
 # ---- why a hit is weak: the targeting sphere's "HP ..." text
 sub(B + 'vs_battle_updateTargetSelectionMenu.zig', ('/// The battle state block (vs_battle_targetSphere), dereferenced.\n', 'extern fn pc_enh_target_hint(foe: c_int, limb: c_int, effect: c_int) ?[*]u8; // enhanced.zig\n\n/// The battle state block (vs_battle_targetSphere), dereferenced.\n'),
     ('    v.g.stringContext().integers[0] = @as(i32, entry.previewAmount);\n', '    if (type_ < 16 or (unk9 >> 4) == 0) {\n        if (pc_enh_target_hint(unk9, entry.limb, entry.effect)) |hint| psx.put(&v.g.stringContext().strings[1], hint);\n    }\n    v.g.stringContext().integers[0] = @as(i32, entry.previewAmount);\n'))
@@ -1967,8 +1972,8 @@ sub('pc/src/gpu_hw.c', ('    matching = matching && turn < 0.2f && move < 0.04f 
         pc_enh_picture_cut = PH_VSYNC();
     judged = arrival[newest];
 '''), ('unsigned pc_hw_history_cut;\n', 'unsigned pc_hw_history_cut;\nunsigned pc_enh_picture_cut; /* the vsync of the last cut (Reduced flashing, vk_present.c) */\n'))
-sub('pc/src/project_settings.cpp', ('    I("enh_fine_scale", pc_enh_fine_scale),\n', '    I("enh_fine_scale", pc_enh_fine_scale),\n    I("enh_reduced_flash", pc_enh_reduced_flash),\n'), ('int pc_qol_skip_charging, pc_qol_skip_charging_who;\n', 'extern int pc_enh_reduced_flash; /* enhanced.c */\nint pc_qol_skip_charging, pc_qol_skip_charging_who;\n'))
-W_HELP, A_HELP = "The shape of the picture, and how it fills the screen.", "Less flashing, larger text."
+sub('pc/src/project_settings.cpp', ('    I("enh_fine_scale", pc_enh_fine_scale),\n', '    I("enh_fine_scale", pc_enh_fine_scale),\n    I("enh_reduced_flash", pc_enh_reduced_flash),\n    I("enh_god", pc_enh_god),\n'), ('int pc_qol_skip_charging, pc_qol_skip_charging_who;\n', 'extern int pc_enh_reduced_flash, pc_enh_god; /* enhanced.c */\nint pc_qol_skip_charging, pc_qol_skip_charging_who;\n'))
+W_HELP, A_HELP = "The shape of the picture, and how it fills the screen.", "Less flashing, larger text, God mode."
 P_HELP, V_HELP = "Smooth motion, the window, full screen and brightness.", "How loud the game is, stereo or mono."
 FLASH = '''    // Accessibility (Vagrant Story Enhanced)
     std::vector<Row>& ac = homes[HOME_ACCESS];
@@ -1976,12 +1981,15 @@ FLASH = '''    // Accessibility (Vagrant Story Enhanced)
         "Lightning, spells and films light up slowly and stay darker, instead of flashing. It helps against flashes, but is no medical protection.", &pc_enh_reduced_flash)
                      .grey([](const Row&) -> const char* { return &pc_vk_active && pc_vk_active ? nullptr : "Needs the Vulkan renderer"; }));
 '''
-sub('pc/src/ui/ui_settings.cpp', ('extern int pc_qol_skip_charging, pc_qol_skip_charging_who;', 'extern int pc_enh_reduced_flash; /* enhanced.c */\nextern int pc_qol_skip_charging, pc_qol_skip_charging_who;'),
+GOD = '''    ac.push_back(toggle("enh_god", "God mode (testing)",
+        "For quick test runs: Ashley loses no HP and cannot die, and a fall puts him back at the door. Status effects, wear and RISK stay. Off: the normal game.", &pc_enh_god));
+'''
+sub('pc/src/ui/ui_settings.cpp', ('extern int pc_qol_skip_charging, pc_qol_skip_charging_who;', 'extern int pc_enh_reduced_flash, pc_enh_god; /* enhanced.c */\nextern int pc_qol_skip_charging, pc_qol_skip_charging_who;'),
     ('HOME_ENHANCED, HOME_ENHANCED_HELP, HOMES };', 'HOME_ENHANCED, HOME_ENHANCED_HELP, HOME_WIDESCREEN, HOME_ACCESS, HOMES };'),
     ('"rood.options/enhanced", "rood.options/enhanced_help"};', '"rood.options/enhanced", "rood.options/enhanced_help", "rood.options/widescreen", "rood.options/accessibility"};'),
     ('{"Graphics", "Display", "Audio", "Interface",', '{"Graphics", "Picture", "Volume", "Interface",'), ('    "Gameplay", "Hole around Ashley",', '    "Game options", "Hole around Ashley",'), ('"Enhanced balance", "Enhanced help"};', '"Enhanced balance", "Enhanced help", "Widescreen", "Accessibility"};'),
     ('    d.push_back(choice("view_aspect",', '    std::vector<Row>& ws = homes[HOME_WIDESCREEN];\n    ws.push_back(choice("view_aspect",'), ('    d.push_back(choice("aspect",', '    ws.push_back(choice("aspect",'),
-    ('    u.push_back(fslider("ui_text_min",', FLASH + '    ac.push_back(fslider("ui_text_min",'),
+    ('    u.push_back(fslider("ui_text_min",', FLASH + GOD + '    ac.push_back(fslider("ui_text_min",'),
     ('Its look is set on Gameplay > See-through circle.', 'Its look is set on Game options > See-through circle.'), ('"Needs Gameplay > Save states on"', '"Needs Game options > Save states on"'),
     *((f'    eh.push_back(toggle("enh_{k}",', f'    g.push_back(toggle("enh_{k}",') for k in ('soft_light', 'small_light', 'fine_scale')))
 import re
@@ -1998,7 +2006,7 @@ ORDER = ['display', 'widescreen', 'graphics', 'accessibility', 'interface', 'aud
 pages('pc/plugins/rood.options/main.lua', 'M.pages = {\n', '}\n\n-- The look of the pages',
     [('display', 'title = "Display", help = "Widescreen, scaling, the window and brightness."', f'title = "Picture", help = "{P_HELP}"'), ('display', '"view_aspect", "aspect", ', ''), ('audio', 'title = "Audio", help = "Volume and the game\'s sound output."', f'title = "Volume", help = "{V_HELP}"'),
      ('gameplay', 'title = "Gameplay"', 'title = "Game options"'), ('interface', ' "ui_text_min",', ''), ('enhanced_help', ', "enh_soft_light", "enh_small_light", "enh_fine_scale"', ''), ('graphics', '      "occlusion_tint_enemy",\n', '      "occlusion_tint_enemy",\n      "enh_soft_light", "enh_small_light", "enh_fine_scale",\n')],
-    [f'  {{ id = "widescreen", title = "Widescreen", help = "{W_HELP}",\n    rows = {{ "view_aspect", "aspect" }} }},\n', f'  {{ id = "accessibility", title = "Accessibility", help = "{A_HELP}",\n    rows = {{ "enh_reduced_flash", "ui_text_min" }} }},\n'], ORDER)
+    [f'  {{ id = "widescreen", title = "Widescreen", help = "{W_HELP}",\n    rows = {{ "view_aspect", "aspect" }} }},\n', f'  {{ id = "accessibility", title = "Accessibility", help = "{A_HELP}",\n    rows = {{ "enh_reduced_flash", "ui_text_min", "enh_god" }} }},\n'], ORDER)
 pages('pc/src/ui/option_pages.cpp', 'const FallbackPage FALLBACK[] = {\n', '};\n\nvoid define_fallback()',
     [('display', '"Display", "Widescreen, scaling, the window and brightness."', f'"Picture", "{P_HELP}"'), ('audio', '"Audio", "Volume and the game\'s sound output."', f'"Volume", "{V_HELP}"'), ('gameplay', '"Gameplay"', '"Game options"')],
     [f'    {{"rood.options/widescreen", "Widescreen", "{W_HELP}", nullptr}},\n', f'    {{"rood.options/accessibility", "Accessibility", "{A_HELP}", nullptr}},\n'], ORDER)
@@ -2014,8 +2022,8 @@ a = t.index('    const char* titles[] = {"Gameplay",'); b = t.index('};', a); t 
 t = re.sub(r'(pages\(\) == |p < |page_title\(|pc_ui_settings_rows\()13\b', lambda m: m[1] + '15', t); t = re.sub(r'\bD, (find\(D, )?"(view_)?aspect"', lambda m: m[0].replace('D, ', 'WS, '), t)
 t = t.replace('"{\\"page\\":\\"display\\",\\"title\\":\\"Display\\""', '"{\\"page\\":\\"display\\",\\"title\\":\\"Picture\\""').replace('#ifdef UI_SETTINGS_PROBE_HOOKS\nconst bool game', '#define WS pc_ui_settings_page_index("rood.options/widescreen")\n#ifdef UI_SETTINGS_PROBE_HOOKS\nconst bool game', 1)
 p.write_text(t, encoding='utf-8', newline='\n')
-sub('pc/tests/ui_settings_stubs.cpp', ('int pc_qol_confirm_cross, pc_qol_field_cross_attack, pc_shortcut_menu;\n', 'int pc_qol_confirm_cross, pc_qol_field_cross_attack, pc_shortcut_menu;\nint pc_enh_reduced_flash, pc_enh_menu_art = 1;\n'))
+sub('pc/tests/ui_settings_stubs.cpp', ('int pc_qol_confirm_cross, pc_qol_field_cross_attack, pc_shortcut_menu;\n', 'int pc_qol_confirm_cross, pc_qol_field_cross_attack, pc_shortcut_menu;\nint pc_enh_reduced_flash, pc_enh_god, pc_enh_menu_art = 1;\n'))
 sub('pc/tests/ui_settings_probe.cpp', ('pc_ui_settings_rows(G) == 22)', 'pc_ui_settings_rows(G) == 25)'), ('pc_ui_settings_rows(D) == 13)', 'pc_ui_settings_rows(D) == 11)'), ('pc_ui_settings_rows(D) == 12)', 'pc_ui_settings_rows(D) == 10)'),
-    ('find(I, "ui_container_split") == 1 && find(I, "list_page_step") == 2 && find(I, "ui_scale") == 4\n        && find(I, "ui_text_min") == 5)', 'find(I, "ui_container_split") == 2 && find(I, "list_page_step") == 3 && find(I, "ui_scale") == 5\n        && find(I, "ui_text_min") < 0 && pc_ui_settings_rows(pc_ui_settings_page_index("accessibility")) == 2\n        && value(pc_ui_settings_page_index("accessibility"), "enh_reduced_flash") == "Off")'),
+    ('find(I, "ui_container_split") == 1 && find(I, "list_page_step") == 2 && find(I, "ui_scale") == 4\n        && find(I, "ui_text_min") == 5)', 'find(I, "ui_container_split") == 2 && find(I, "list_page_step") == 3 && find(I, "ui_scale") == 5\n        && find(I, "ui_text_min") < 0 && pc_ui_settings_rows(pc_ui_settings_page_index("accessibility")) == 3\n        && value(pc_ui_settings_page_index("accessibility"), "enh_reduced_flash") == "Off"\n        && value(pc_ui_settings_page_index("accessibility"), "enh_god") == "Off")'),
     ('find(D, "present_rate") == 4)', 'find(D, "present_rate") == 2)'), ('fp == D && fr == 4)', 'fp == D && fr == 2)'), ('pc_ui_settings_pages() == 14)', 'pc_ui_settings_pages() == 16)'), ('t == 13 && ', 't == 15 && '), ('!std::strcmp(r.value, "Display")', '!std::strcmp(r.value, "Picture")'),
     ('    CHECK(std::strstr(buf, "\\"id\\":\\"view_aspect\\",', '    char wide[4096];\n    pc_ui_settings_json(WS, wide, sizeof wide);\n    CHECK(std::strstr(wide, "\\"id\\":\\"view_aspect\\",'))

@@ -10,6 +10,6 @@ pack() { # SOURCE ARCHIVE PROGRAM
   if grep -rlI "$USER" $G; then echo "THE USER'S NAME IS IN THESE FILES"; exit 1; fi
   grep -qaE "BUILD $N($|[^0-9])" $G/$3 && grep -A1 '^BUILDS' $G/README.txt | grep -q "^  $N (" || { echo "PROGRAM OR GUIDE IS NOT BUILD $N"; exit 1; }
   c=$(python3 -c 'import sys, zlib; print("%08X" % zlib.crc32(open(sys.argv[1], "rb").read()))' $G/$3); grep -q "^ *CRC32 of the program:.*($3) $c" $G/README.txt || { echo "THE GUIDE DOES NOT NAME THIS PROGRAM: $3 $c"; exit 1; }
-  rm -f "$2"; case $2 in *.zip) (cd $W; zip -qr "$P/$2" VagrantStoryEnhanced);; *) tar czf "$2" -C $W VagrantStoryEnhanced;; esac; rm -rf $W; ls -la "$2"; }
+  rm -f "$2"; tar czf "$2" --owner=0 --group=0 --numeric-owner -C $W VagrantStoryEnhanced; rm -rf $W; ls -la "$2"; }
 for d in $D $T game/PC; do sed "s/\$/$([ $d = game/PC ] && printf '\\r')/" pc/README_PLAY.txt > $d/README.txt; cp pc/TESTING.md $d/; done
-pack $T game/VagrantStoryEnhanced-SteamDeck.tar.gz rood & a=$!; pack game/PC game/VagrantStoryEnhanced-Windows.zip rood.exe & b=$!; wait $a; wait $b
+pack $T game/VagrantStoryEnhanced-SteamDeck.tar.gz rood & a=$!; pack game/PC game/VagrantStoryEnhanced-Windows.tar.gz rood.exe & b=$!; wait $a; wait $b
