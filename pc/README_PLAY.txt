@@ -1,5 +1,8 @@
 VAGRANT STORY ENHANCED - PC version (Windows and Steam Deck)
 
+WARNING: this game has lightning, spells and films that flash. If flashing light can harm you or someone watching, do not play it without
+asking a doctor. System > Accessibility > Reduced flashing softens the flashes, but it is no medical protection.
+
 You need your own disc: Vagrant Story (USA), SLUS-01040, as one .bin file, unpatched.
 SHA1 38c63db6c49a06b91d87cd5a4e31b1ec68fe212c
 Copy it into this folder as   disks/SLUS-01040.bin
@@ -10,7 +13,7 @@ START
                Browse > play.sh. If it does not start: right-click play.sh > Properties > Permissions > Is executable. Then play it
                from Gaming Mode. Controller layout: "Gamepad with Joystick Trackpad" or any gamepad template.
   The first start prepares the graphics card and takes longer.
-  Quit: menu (Y) > System > Quit to desktop. Window or full screen: System > Display.
+  Quit: menu (Y) > System > Quit to desktop. Window or full screen: System > Picture.
 
 YOUR PLAYSTATION SAVES
   Copy a memory card file (.mcd, .mcr) to   pc/save/card1.mcd   before the first start. Its saves are imported once; the file stays as it is.
@@ -23,27 +26,46 @@ BUTTONS (Xbox names; the game shows the pictures of the pad you use)
 
 OPTIONS (menu > System)
   Look               Original or Remastered with one switch, and Quality: Low, Handheld (Steam Deck), Balanced, Fine, High
+  Picture            window or full screen, smooth motion, brightness
+  Widescreen         the shape of the picture
+  Graphics           light, resolution, textures
+  Accessibility      Reduced flashing (off until you turn it on), smallest text
+  Interface          the menus and their size (100% on the Steam Deck), text, button pictures
+  Volume, Controls   loudness; the sticks, and Bindings for every key and button
+  Game options       fast travel, skipping of charge times, quick slots, save states
   Enhanced balance   our changes to the fights, each with its own switch; off = the original rule
-  Enhanced help      weak-hit notes, weapon switch, chain messages, gear comparison, workshop preview, stick tilt, soft light effects
-  Display            window or full screen, size of the menus (100% on the Steam Deck)
-  Gameplay           fast travel, skipping of charge times, quick slots, save states
+  Enhanced help      weak-hit notes, weapon switch, chain messages, gear comparison, workshop preview, stick tilt
   Plugins            crafting planner, storage extras, targeting help, first-person camera
   F12 on a keyboard, Back + D-pad up on a pad: photo mode
 
 UPDATES
   Copy the new version over this folder. Saves (pc/save), settings (pc/user) and the disc are not touched.
   Steam starts the folder it was given first: a new folder next to the old one (Downloads, "VagrantStoryEnhanced (1)") changes nothing.
-  Check: the menu (Y) shows the build at the bottom left, for example BUILD 15. No number there: build 9 or older.
+  Check: the menu (Y) shows the build at the bottom left, for example BUILD 16. No number there: build 9 or older.
 
 IF SOMETHING GOES WRONG
   rood.log in this folder says what happened. Please note the room and what you were doing.
   Too slow: System > Look: Look remastered and Quality handheld (or low) set everything together again, also a resolution
   or lighting that was changed on another page.
 
+HOW FAR IT IS TESTED
+  The whole game was played by a script on the Linux program (build 15). On a real Steam Deck parts of it were played by hand with earlier
+  builds; how fast this build runs there has not been measured yet. The Windows version was only started and checked for short times on one Windows 11 PC
+  (GeForce GTX 1650); nobody has played it for long on Windows. What to try: TESTING.md in this folder.
+
 BUILDS
+  16 (29 December 2026) The settings are in a new order with clearer names: Picture (was Display), Widescreen, Graphics, Accessibility, Interface,
+                        Volume (was Audio), Controls, Game options (was Gameplay). Faster light, Fine enlarging and Soft light effects are now
+                        under Graphics, Smallest text under Accessibility. Your own settings stay as they are.
+                        New: Accessibility > Reduced flashing. Lightning, spells and films light up slowly instead of flashing. Off until you
+                        turn it on. It helps against flashes, but is no medical protection.
+                        The Steam Deck program starts on older Linux systems too. This guide has a warning about flashing light and a page of
+                        things to try (TESTING.md).
+                        CRC32 of the program: Steam Deck (rood) 05EE9BCE, Windows (rood.exe) 30858636
   15 (28 December 2026) When the graphics driver fails, the game saves by itself, starts again and goes on where you were. After such a
   restart a beaten foe or a door's text could hang the game; that no longer happens. Found while the whole game was played through by a
   script, New Game to the credits: no crash and no scene that does not end.
+                        CRC32 of the program: Steam Deck (rood) F7936A5C, Windows (rood.exe) 89221099
   14 (28 December 2026) The song of the opening film no longer breaks up when Start skips the film (it plays on over the title menu,
                         as on the PlayStation). It now goes on even when the game itself is held up for a moment.
   13 (27 December 2026) All 92 story scenes that were still missing compared with the PlayStation. Corrected:

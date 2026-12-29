@@ -1,0 +1,25 @@
+# Vagrant Story Enhanced, PC version: what to try
+
+For whoever plays a build on a Steam Deck or a Windows PC. README.txt says how to install it.
+
+First check the number at the bottom left of the menu (Y): it must be the build you were given.
+
+## On a Steam Deck (never measured there by us)
+1. Does it start from Gaming Mode, fill the screen, and can every menu page be read?
+2. Fight a few enemies with chains, a critical hit and an attack spell. Does the game slow down? Look and Quality that were set?
+3. Light in rooms, lightning in the opening, the song when Start skips the opening film.
+4. Put the Deck to sleep in a room and in a fight, wake it. Does the game go on with picture, sound and buttons?
+
+## Reduced flashing (menu > System > Accessibility, off until you turn it on)
+1. Turn it on, then walk through doors, open the menu, enter a story scene, die once. Rooms should come in as quickly as with it off;
+   a very bright place may take a second or two to reach its full light.
+2. Cast spells and watch the opening with its lightning. Light should swell instead of flash.
+3. Does the game run as fast as with it off?
+
+## Settings
+1. Each page once. Every row should do what its text says and still be set after quitting and starting again.
+2. An update copied over the old folder must keep saves, settings and the disc.
+
+## Please note
+The build number, the device, the room (menu > Map), what you were doing, and Look and Quality. A photo or film helps a lot, and
+`rood.log` from the game's folder if the game stopped.

@@ -8,7 +8,7 @@ def sub(rel, *pairs):
         assert s.count(a) == 1, f'{rel}: {s.count(a)} places match: {a[:90]!r}'
         s = s.replace(a, b)
     p.write_bytes(s.encode('utf-8'))
-shutil.copy(H / 'enhanced.c', R / 'pc/src/enhanced.c'); shutil.copy(H / 'enhanced.zig', R / 'game/battle/enhanced.zig'); [shutil.copy(H / f, R / 'pc/src' / f) for f in ('enh_switch.inc', 'enh_compare.inc', 'enh_craft.inc')]
+shutil.copy(H / 'enhanced.c', R / 'pc/src/enhanced.c'); shutil.copy(H / 'glibc_compat.c', R / 'pc/src/glibc_compat.c'); shutil.copy(H / 'enhanced.zig', R / 'game/battle/enhanced.zig'); [shutil.copy(H / f, R / 'pc/src' / f) for f in ('enh_switch.inc', 'enh_compare.inc', 'enh_craft.inc')]
 shutil.copytree(H / 'plugins/enhanced.look', R / 'pc/plugins/enhanced.look', dirs_exist_ok=True)
 # a busy computer or a slow first start must not leave a menu plugin out: 250 ms was too short; nor may a short stall switch the displays drawn by a plugin off for a while (4 ms by the clock; its count of instructions still stops a plugin that hangs)
 sub('pc/src/lua/rl_internal.h', ('double load_budget_ms = 250; ', 'double load_budget_ms = 5000;'), ('double budget_ms = 4;  ', 'double budget_ms = 100;'))
@@ -309,7 +309,7 @@ sub(B + 'vs_battle_drawBattleHud.zig', ('        v.g.vs_battle_hudSlideOffset().
 # ---- the System tab with large menus (Steam Deck: ui_scale 133): it has scrolling lists of its own, so it is laid out in the height there is; as a page of 720 its title slid under the tabs
 sub('pc/src/ui/ui_draw.cpp', ("    page_begin(f, m, base + 1, f.H - 52, cur * 64 + pc_ui_shell_screen());\n", "    if (pc_ui_shell_screen() != PC_UI_SCREEN_SYSTEM || f.H < 520.0f)\n        page_begin(f, m, base + 1, f.H - 52, cur * 64 + pc_ui_shell_screen());\n"))
 # ---- build list and the tests' RPC
-sub('pc/tools/build_boot.py', ('"dev_rpc", "dev_layout", "charge_skip", "camera_stick"', '"dev_rpc", "dev_layout", "charge_skip", "enhanced", "camera_stick"'), ('"input_record", "charge_skip", "audio_output", "engine_host"', '"input_record", "charge_skip", "enhanced", "audio_output", "engine_host"'))
+sub('pc/tools/build_boot.py', ('"dev_rpc", "dev_layout", "charge_skip", "camera_stick"', '"dev_rpc", "dev_layout", "charge_skip", "enhanced", "glibc_compat", "camera_stick"'), ('missing = undefined - defined - libc\n', 'missing = {n for n in undefined - defined - libc if "@GLIBC_" not in n}  # (a name with a version is the C library\'s: glibc_compat.c)\n'), ('"input_record", "charge_skip", "audio_output", "engine_host"', '"input_record", "charge_skip", "enhanced", "audio_output", "engine_host"'))
 sub('pc/src/dev_rpc.c', ('CUT("skip_charging"),', 'CUT("skip_charging"), CUT("enh_probe"),'), ('    } else if (!strcmp(method, "skip_charging")) {\n', '''    } else if (!strcmp(method, "enh_probe")) {
         /* Tests: a file of battle cases run through the game's own functions (enhanced.c) */
         extern int pc_enh_run_cases(const char*, const char*);
@@ -1869,3 +1869,153 @@ sub('pc/src/movie.c', ('void pc_movie_start(int asset)\n{\n', 'void pc_movie_sta
 sub('pc/src/snapshot.c', ('extern void pc_window_resumed(unsigned vsync) __attribute__((weak));', 'extern void pc_event_door_section(unsigned len) __attribute__((weak)); /* Vagrant Story Enhanced: event_scripts.cpp */\nextern void pc_window_resumed(unsigned vsync) __attribute__((weak));'),
     ('    char* stack_image = apply(&p, path, 1, &stack_bytes);\n', '    char* stack_image = apply(&p, path, 1, &stack_bytes);\n    if (pc_event_door_section)\n        pc_event_door_section(0x8000); /* the offsets in the section are 15-bit */\n'),
     ('    char* stack_image = apply(&pending, pending_path, 0, &stack_bytes);\n', '    char* stack_image = apply(&pending, pending_path, 0, &stack_bytes);\n    if (pc_event_door_section)\n        pc_event_door_section(0x8000);\n'))
+
+# ==== the settings in the layout all projects share, and Reduced flashing (29 December 2026; WSL-DIRECTOR/STANDARDS.md "A shared options UI": layout only, our own code)
+# ---- Reduced flashing: the last stage of the picture (where the brightness setting works) lets no large part of it brighten quickly: flash_level.frag, flash_apply.frag. Off unless the player turns it on
+for f in ('flash_level.frag', 'flash_apply.frag'): shutil.copy(H / f, R / 'pc/shaders/vulkan' / f)
+sub('pc/src/vk_present.c', ('    if (pc_ph()->present_brightness == 50 || state < 0 || view_w <= 0 || view_h <= 0)\n        return 0;\n', '    if ((pc_ph()->present_brightness == 50 && !flash_on()) || state < 0 || view_w <= 0 || view_h <= 0)\n        return 0;\n'),
+    ('static int brightness_on(int view_w, int view_h)\n{\n    static int state; /* 0 not yet, 1 ready, -1 failed */\n', '''/* Vagrant Story Enhanced: Reduced flashing (setting enh_reduced_flash). Two small pictures, the last frame's levels and this one's: 8 x 5 regions, their colours above, their caps below. */
+extern int pc_enh_reduced_flash __attribute__((weak)); /* enhanced.c */
+enum { FLASH_W = 8, FLASH_H = 10 };
+static vk_image flash_levels[2];
+static VkPipelineLayout flash_layout;
+static VkPipeline flash_level_pipeline, flash_apply_pipeline;
+static int flash_state, flash_now, flash_fresh = 1; /* state: 0 not made yet, 1 ready, -1 failed; now: the levels written last */
+static unsigned flash_vsync;
+static int flash_on(void)
+{
+    if (!&pc_enh_reduced_flash || !pc_enh_reduced_flash || flash_state < 0) {
+        flash_fresh = 1;
+        return 0;
+    }
+    if (!flash_state) {
+        VkShaderModule vs = VK_SHADER(fullscreen_vert), level = VK_SHADER(flash_level_frag), apply = VK_SHADER(flash_apply_frag);
+        flash_layout = make_layout(triple_set, 16);
+        if (vs && level && apply && flash_layout) {
+            flash_level_pipeline = fullscreen(vs, level, flash_layout, VIEW_FORMAT);
+            flash_apply_pipeline = fullscreen(vs, apply, flash_layout, WINDOW_FORMAT);
+        }
+        VkShaderModule modules[3] = { vs, level, apply };
+        for (int i = 0; i < 3; i++)
+            if (modules[i])
+                vkDestroyShaderModule(vk.device, modules[i], NULL);
+        flash_state = flash_level_pipeline && flash_apply_pipeline ? 1 : -1;
+        for (int i = 0; i < 2 && flash_state > 0; i++)
+            if (!vk_image_create(&flash_levels[i], FLASH_W, FLASH_H, VIEW_FORMAT, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT))
+                flash_state = -1;
+        if (flash_state < 0) {
+            fprintf(stderr, "[vk] Reduced flashing unavailable (its pipelines did not build)\\n");
+            return 0;
+        }
+    }
+    return 1;
+}
+static void flash_pass(VkPipeline pipeline, VkImageView levels, const void* push)
+{
+    VkCommandBuffer cmd = vk_cmd();
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+    vk_descriptors d = { 0 };
+    vk_descriptors_image(&d, 0, brightness_input.image.view, vk.nearest);
+    vk_descriptors_image(&d, 1, levels, vk.nearest);
+    vk_descriptors_image(&d, 2, levels, vk.nearest);
+    vk_descriptors_push(&d, VK_PIPELINE_BIND_POINT_GRAPHICS, flash_layout);
+    vkCmdPushConstants(cmd, flash_layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, 16, push);
+    vkCmdDraw(cmd, 3, 1, 0, 0);
+}
+/* brightness_input into the window's view, no large part of it brighter than it may be this soon (instead of brightness_draw) */
+/* A cut of the camera just happened: the new picture may appear at once, once a second at most (pictures that alternate faster are a flicker). */
+static int flash_cut(unsigned now)
+{
+    extern unsigned pc_enh_picture_cut; /* gpu_hw.c */
+    static unsigned used;
+    if (now - pc_enh_picture_cut >= 12 || (pc_enh_picture_cut != used && pc_enh_picture_cut - used < 60))
+        return 0;
+    used = pc_enh_picture_cut;
+    return 1;
+}
+static void flash_draw(int view_x, int view_y, int view_w, int view_h)
+{
+    unsigned now = pc_ph_vsync();
+    int frames = (int)(now - flash_vsync); /* (a state loaded: back in time) */
+    flash_vsync = now;
+    struct {
+        int size[2];
+        float dt, fresh;
+    } level = { { view_w, view_h }, (frames < 0 ? 0 : frames > 6 ? 6 : frames) / 60.0f, flash_fresh ? 1.0f : flash_cut(now) ? 0.5f : 0.0f };
+    vk_section("flash");
+    begin_single(&flash_levels[!flash_now], 0, 0, FLASH_W, FLASH_H);
+    flash_pass(flash_level_pipeline, flash_levels[flash_now].view, &level);
+    flash_now = !flash_now, flash_fresh = 0;
+    begin_single(&window_image, view_x, view_y, view_w, view_h);
+    struct {
+        int origin[2];
+        float factor, on;
+    } push = { { view_x, view_y }, powf(2.5f, (pc_ph()->present_brightness - 50) / 50.0f), pc_ph()->present_brightness != 50 };
+    flash_pass(flash_apply_pipeline, flash_levels[flash_now].view, &push);
+}
+static int brightness_on(int view_w, int view_h)
+{
+    static int state; /* 0 not yet, 1 ready, -1 failed */
+'''),
+    ('            brightness_draw(view_x, view_y, view_w, view_h);\n', '            (flash_on() ? flash_draw : brightness_draw)(view_x, view_y, view_w, view_h);\n'))
+# ---- its setting, and the pages. Their ids stay (plugins and saved settings know them); titles, order and three rows change:
+# Look, Picture (was Display), Widescreen, Graphics, Accessibility, Interface, Volume (was Audio), Controls, Bindings, Game options (was Gameplay), Enhanced balance, Enhanced help
+# (a new picture, not a flash: the camera jumped, or the room's picture begins or ends; noted where the smooth motion finds the jump)
+sub('pc/src/gpu_hw.c', ('    matching = matching && turn < 0.2f && move < 0.04f * size + 64.0f * 64.0f;\n', '''    matching = matching && turn < 0.2f && move < 0.04f * size + 64.0f * 64.0f;
+    static unsigned judged;
+    if (judged != arrival[newest] && !matching && (a->valid || b->valid))
+        pc_enh_picture_cut = PH_VSYNC();
+    judged = arrival[newest];
+'''), ('unsigned pc_hw_history_cut;\n', 'unsigned pc_hw_history_cut;\nunsigned pc_enh_picture_cut; /* the vsync of the last cut (Reduced flashing, vk_present.c) */\n'))
+sub('pc/src/project_settings.cpp', ('    I("enh_fine_scale", pc_enh_fine_scale),\n', '    I("enh_fine_scale", pc_enh_fine_scale),\n    I("enh_reduced_flash", pc_enh_reduced_flash),\n'), ('int pc_qol_skip_charging, pc_qol_skip_charging_who;\n', 'extern int pc_enh_reduced_flash; /* enhanced.c */\nint pc_qol_skip_charging, pc_qol_skip_charging_who;\n'))
+W_HELP, A_HELP = "The shape of the picture, and how it fills the screen.", "Less flashing, larger text."
+P_HELP, V_HELP = "Smooth motion, the window, full screen and brightness.", "How loud the game is, stereo or mono."
+FLASH = '''    // Accessibility (Vagrant Story Enhanced)
+    std::vector<Row>& ac = homes[HOME_ACCESS];
+    ac.push_back(toggle("enh_reduced_flash", "Reduced flashing",
+        "Lightning, spells and films light up slowly and stay darker, instead of flashing. It helps against flashes, but is no medical protection.", &pc_enh_reduced_flash)
+                     .grey([](const Row&) -> const char* { return &pc_vk_active && pc_vk_active ? nullptr : "Needs the Vulkan renderer"; }));
+'''
+sub('pc/src/ui/ui_settings.cpp', ('extern int pc_qol_skip_charging, pc_qol_skip_charging_who;', 'extern int pc_enh_reduced_flash; /* enhanced.c */\nextern int pc_qol_skip_charging, pc_qol_skip_charging_who;'),
+    ('HOME_ENHANCED, HOME_ENHANCED_HELP, HOMES };', 'HOME_ENHANCED, HOME_ENHANCED_HELP, HOME_WIDESCREEN, HOME_ACCESS, HOMES };'),
+    ('"rood.options/enhanced", "rood.options/enhanced_help"};', '"rood.options/enhanced", "rood.options/enhanced_help", "rood.options/widescreen", "rood.options/accessibility"};'),
+    ('{"Graphics", "Display", "Audio", "Interface",', '{"Graphics", "Picture", "Volume", "Interface",'), ('    "Gameplay", "Hole around Ashley",', '    "Game options", "Hole around Ashley",'), ('"Enhanced balance", "Enhanced help"};', '"Enhanced balance", "Enhanced help", "Widescreen", "Accessibility"};'),
+    ('    d.push_back(choice("view_aspect",', '    std::vector<Row>& ws = homes[HOME_WIDESCREEN];\n    ws.push_back(choice("view_aspect",'), ('    d.push_back(choice("aspect",', '    ws.push_back(choice("aspect",'),
+    ('    u.push_back(fslider("ui_text_min",', FLASH + '    ac.push_back(fslider("ui_text_min",'),
+    ('Its look is set on Gameplay > See-through circle.', 'Its look is set on Game options > See-through circle.'), ('"Needs Gameplay > Save states on"', '"Needs Game options > Save states on"'),
+    *((f'    eh.push_back(toggle("enh_{k}",', f'    g.push_back(toggle("enh_{k}",') for k in ('soft_light', 'small_light', 'fine_scale')))
+import re
+def pages(rel, start, end, edits, new, wanted):
+    """reorders the entries `  { id = "x"` / `    {"rood.options/x"` between two marks; one entry of ours is added"""
+    p = R / rel; t = p.read_text(encoding='utf-8'); a = t.index(start) + len(start); b = t.index(end, a); body = t[a:b]
+    head = '  { id = "' if rel.endswith('.lua') else '    {"rood.options/'
+    parts = [head + x for x in body.split(head)[1:]]; assert body == ''.join(parts), rel
+    parts = {x[len(head):].split('"')[0]: x for x in parts + new}
+    for k, x, y in edits: assert parts[k].count(x) == 1, (rel, k, x); parts[k] = parts[k].replace(x, y)
+    assert sorted(parts) == sorted(wanted), (rel, sorted(parts))
+    p.write_text(t[:a] + ''.join(parts[k] for k in wanted) + t[b:], encoding='utf-8', newline='\n')
+ORDER = ['display', 'widescreen', 'graphics', 'accessibility', 'interface', 'audio', 'controls', 'bindings', 'gameplay', 'walls_cut', 'walls_fade', 'see_player', 'walls_circle', 'enhanced', 'enhanced_help']
+pages('pc/plugins/rood.options/main.lua', 'M.pages = {\n', '}\n\n-- The look of the pages',
+    [('display', 'title = "Display", help = "Widescreen, scaling, the window and brightness."', f'title = "Picture", help = "{P_HELP}"'), ('display', '"view_aspect", "aspect", ', ''), ('audio', 'title = "Audio", help = "Volume and the game\'s sound output."', f'title = "Volume", help = "{V_HELP}"'),
+     ('gameplay', 'title = "Gameplay"', 'title = "Game options"'), ('interface', ' "ui_text_min",', ''), ('enhanced_help', ', "enh_soft_light", "enh_small_light", "enh_fine_scale"', ''), ('graphics', '      "occlusion_tint_enemy",\n', '      "occlusion_tint_enemy",\n      "enh_soft_light", "enh_small_light", "enh_fine_scale",\n')],
+    [f'  {{ id = "widescreen", title = "Widescreen", help = "{W_HELP}",\n    rows = {{ "view_aspect", "aspect" }} }},\n', f'  {{ id = "accessibility", title = "Accessibility", help = "{A_HELP}",\n    rows = {{ "enh_reduced_flash", "ui_text_min" }} }},\n'], ORDER)
+pages('pc/src/ui/option_pages.cpp', 'const FallbackPage FALLBACK[] = {\n', '};\n\nvoid define_fallback()',
+    [('display', '"Display", "Widescreen, scaling, the window and brightness."', f'"Picture", "{P_HELP}"'), ('audio', '"Audio", "Volume and the game\'s sound output."', f'"Volume", "{V_HELP}"'), ('gameplay', '"Gameplay"', '"Game options"')],
+    [f'    {{"rood.options/widescreen", "Widescreen", "{W_HELP}", nullptr}},\n', f'    {{"rood.options/accessibility", "Accessibility", "{A_HELP}", nullptr}},\n'], ORDER)
+# ---- the base's own checks of the pages know the new layout
+p = R / 'pc/tests/option_pages_probe.cpp'; t = p.read_text(encoding='utf-8')
+top = 'rood.options/gameplay,rood.options/enhanced,rood.options/enhanced_help,rood.options/display,rood.options/graphics,rood.options/audio,"\n                             "rood.options/interface,rood.options/controls'
+assert t.count(top) == 2; new_top = ','.join('rood.options/' + k for k in ORDER if k not in ('bindings', 'walls_cut', 'walls_fade', 'see_player', 'walls_circle'))
+t = t.replace(top, new_top).replace('pc_option_pages_count() == 13', 'pc_option_pages_count() == 15').replace('pc_option_pages_count() == 14', 'pc_option_pages_count() == 16').replace('pc_option_pages_info(13, &p)', 'pc_option_pages_info(15, &p)').replace('catalog_homes() == 13', 'catalog_homes() == 15').replace('catalog_home(13, &title)', 'catalog_home(15, &title)')
+t = t.replace('same(r.id, "view_aspect") && same(r.home, "rood.options/display")', 'same(r.id, "view_aspect") && same(r.home, "rood.options/widescreen")').replace('same(r.row.label, "Aspect ratio") && same(r.row.home, "rood.options/display")', 'same(r.row.label, "Aspect ratio") && same(r.row.home, "rood.options/widescreen")')
+t = t.replace('    int display = pc_option_pages_index("rood.options/display");\n', '    int display = pc_option_pages_index("rood.options/widescreen");\n'); p.write_text(t, encoding='utf-8', newline='\n')
+p = R / 'pc/tests/ui_settings_probe.cpp'; t = p.read_text(encoding='utf-8')
+a = t.index('    const char* titles[] = {"Gameplay",'); b = t.index('};', a); t = t[:a] + '    const char* titles[] = {"Picture", "Widescreen", "Graphics", "Accessibility", "Interface", "Volume", "Controls", "Bindings", "Game options", "Cut whole walls",\n        "Fade whole walls", "Hole around Ashley", "See-through circle", "Enhanced balance", "Enhanced help"' + t[b:]
+t = re.sub(r'(pages\(\) == |p < |page_title\(|pc_ui_settings_rows\()13\b', lambda m: m[1] + '15', t); t = re.sub(r'\bD, (find\(D, )?"(view_)?aspect"', lambda m: m[0].replace('D, ', 'WS, '), t)
+t = t.replace('"{\\"page\\":\\"display\\",\\"title\\":\\"Display\\""', '"{\\"page\\":\\"display\\",\\"title\\":\\"Picture\\""').replace('#ifdef UI_SETTINGS_PROBE_HOOKS\nconst bool game', '#define WS pc_ui_settings_page_index("rood.options/widescreen")\n#ifdef UI_SETTINGS_PROBE_HOOKS\nconst bool game', 1)
+p.write_text(t, encoding='utf-8', newline='\n')
+sub('pc/tests/ui_settings_stubs.cpp', ('int pc_qol_confirm_cross, pc_qol_field_cross_attack, pc_shortcut_menu;\n', 'int pc_qol_confirm_cross, pc_qol_field_cross_attack, pc_shortcut_menu;\nint pc_enh_reduced_flash, pc_enh_menu_art = 1;\n'))
+sub('pc/tests/ui_settings_probe.cpp', ('pc_ui_settings_rows(G) == 22)', 'pc_ui_settings_rows(G) == 25)'), ('pc_ui_settings_rows(D) == 13)', 'pc_ui_settings_rows(D) == 11)'), ('pc_ui_settings_rows(D) == 12)', 'pc_ui_settings_rows(D) == 10)'),
+    ('find(I, "ui_container_split") == 1 && find(I, "list_page_step") == 2 && find(I, "ui_scale") == 4\n        && find(I, "ui_text_min") == 5)', 'find(I, "ui_container_split") == 2 && find(I, "list_page_step") == 3 && find(I, "ui_scale") == 5\n        && find(I, "ui_text_min") < 0 && pc_ui_settings_rows(pc_ui_settings_page_index("accessibility")) == 2\n        && value(pc_ui_settings_page_index("accessibility"), "enh_reduced_flash") == "Off")'),
+    ('find(D, "present_rate") == 4)', 'find(D, "present_rate") == 2)'), ('fp == D && fr == 4)', 'fp == D && fr == 2)'), ('pc_ui_settings_pages() == 14)', 'pc_ui_settings_pages() == 16)'), ('t == 13 && ', 't == 15 && '), ('!std::strcmp(r.value, "Display")', '!std::strcmp(r.value, "Picture")'),
+    ('    CHECK(std::strstr(buf, "\\"id\\":\\"view_aspect\\",', '    char wide[4096];\n    pc_ui_settings_json(WS, wide, sizeof wide);\n    CHECK(std::strstr(wide, "\\"id\\":\\"view_aspect\\",'))

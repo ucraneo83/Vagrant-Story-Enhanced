@@ -36,8 +36,7 @@ if win:
         'if not defined ROOD_RENDERER set ROOD_RENDERER=vulkan', 'if not defined ROOD_SETTINGS set ROOD_SETTINGS=pc/user/settings.cfg', 'if not exist pc\\build\\boot mkdir pc\\build\\boot', 'if not exist pc\\user\\settings.cfg xcopy /e /i /q /y pc\\first pc\\user > nul', 'if not exist pc\\user\\.textures_12 (findstr /c:"remastered" pc\\user\\plugin_data\\enhanced.look\\settings.json > nul 2> nul && (echo smooth_textures 2)>> pc\\user\\settings.cfg)', 'if not exist pc\\user\\.textures_12 type nul > pc\\user\\.textures_12', 'if not exist pc\\user\\.glows_13 (echo enh_soft_light 0)>> pc\\user\\settings.cfg', 'if not exist pc\\user\\.glows_13 type nul > pc\\user\\.glows_13', '.\\rood.exe --window %* 2> rood.log',
         'if errorlevel 1 (', '    echo The game stopped with an error; the end of rood.log:', '    powershell -NoProfile -Command "Get-Content rood.log -Tail 25"', '    pause', ')', '')))
 else:
-    libs = D / 'lib'; libs.mkdir(exist_ok=True)
-    for l in ('libstdc++.so.6', 'libgcc_s.so.1'): shutil.copy2(subprocess.run(['gcc', '-print-file-name=' + l], capture_output=True, text=True).stdout.strip(), libs / l)
+    shutil.rmtree(D / 'lib', ignore_errors=True)   # builds up to 15 brought this computer's C++ library, which needs a newer system than the program itself (check_glibc.sh)
     sh = D / 'play.sh'; sh.write_text('''#!/usr/bin/env bash
 # Vagrant Story Enhanced for Linux and Steam Deck. The log goes to rood.log.
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
@@ -60,9 +59,8 @@ sed -i -e 's/^window_mode fullscreen$/window_mode borderless/' pc/user/settings.
 export ROOD_RENDERER="${ROOD_RENDERER:-vulkan}" ROOD_SETTINGS="${ROOD_SETTINGS:-pc/user/settings.cfg}"
 # the window has the screen's size from the start (Gaming Mode does not always enlarge it later), unless a window was chosen in the menu
 grep -qs "^window_mode windowed" "$ROOD_SETTINGS" || export ROOD_WINDOW_DESKTOP=1
-# only when the system's own C++ library is too old for the program
-if ! ldd ./rood > /dev/null 2>&1 || ldd ./rood 2>&1 | grep -q "not found"; then export LD_LIBRARY_PATH="$PWD/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
 exec ./rood --window "$@" 2> rood.log
 '''); sh.chmod(0o755)
+shutil.copy(pathlib.Path(__file__).resolve().parents[2] / 'pc/TESTING.md', D / 'TESTING.md')
 (D / 'README.txt').write_bytes((pathlib.Path(__file__).resolve().parents[2] / 'pc/README_PLAY.txt').read_text(encoding='utf-8').replace('\n', '\r\n' if win else '\n').encode())
 print(f'{D}: {kind} folder ready, program {out.stat().st_size >> 20} MB, disc {"there" if (D / "disks/SLUS-01040.bin").exists() else "missing: disks/SLUS-01040.bin"}')

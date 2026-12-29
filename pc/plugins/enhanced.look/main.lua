@@ -53,7 +53,7 @@ function M.apply(look, quality)
 end
 M.failed = function() return failed end
 
-rood.menu.page{ id = "look", title = "Look", help = "The original picture or the remastered one.", group = "system", before = "rood.options/gameplay",
+rood.menu.page{ id = "look", title = "Look", help = "The original picture or the remastered one.", group = "system", before = "rood.options/display",
   rows = {
     { define = "look", kind = "choice", options = { "original", "remastered", "own_mix" }, default = "own_mix", label = "Look",
       help = "Remastered: wide picture, high resolution, smooth motion, new light, menus and fonts. Original: as on the PlayStation." },

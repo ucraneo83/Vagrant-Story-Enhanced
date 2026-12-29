@@ -1,6 +1,7 @@
 """The scenes of scenes_more.json in our version, one after another in one game; carries on where it stopped. usage: scene_more_pc.py PORT TAG LOOK STEP MAXFRAMES SECONDS [ID ...]   pictures game/PC-tests/sm_TAG/ID/00000.ppm (vsyncs since the room came up); (WSL: the Linux build, software drawing)"""
 import sys, os, pathlib, json, shutil, time, struct; sys.path.insert(0, str(pathlib.Path(__file__).parent)); import pc_game as P
-port, tag, look = int(sys.argv[1]), sys.argv[2], sys.argv[3]; step, most, secs = int(sys.argv[4]), int(sys.argv[5]), float(sys.argv[6]); want = sys.argv[7:]; T = time.time(); R = pathlib.Path(__file__).resolve().parents[1]; q = 'handheld' if look == 'original' else look; L = json.load(open(R / 'tests/scenes_more.json'))
+port, tag, look = int(sys.argv[1]), sys.argv[2], sys.argv[3]; step, most, secs = int(sys.argv[4]), int(sys.argv[5]), float(sys.argv[6]); want = sys.argv[7:]; T = time.time(); coarse = step; FINE = tuple(map(int, os.environ['VS_FINE'].split('-'))) if os.environ.get('VS_FINE') else None   # (VS_FINE=A-B: every picture from vsync A to B, A a multiple of STEP, and none elsewhere)
+R = pathlib.Path(__file__).resolve().parents[1]; q = 'handheld' if look == 'original' else look; L = json.load(open(R / 'tests/scenes_more.json'))
 O = P.OUTDIR / f'sm_{tag}'; (O / 'pd/enhanced.look').mkdir(parents=True, exist_ok=True); (O / 'pd/enhanced.look/settings.json').write_text(json.dumps({'look': 'original' if look == 'original' else 'remastered', 'quality': q})); (O / 's.cfg').write_text((R / f'pc/defaults/{q}.cfg').read_text() + os.environ.get('VS_SET', '').replace(';', '\n') + '\n'); SH = os.environ.get('VS_SHADERS')   # (VS_SET="key value;...": more settings; VS_SHADERS: a folder of shaders to try without a build)
 NM = {l.split()[2]: int(l.split()[0], 16) for l in open(P.NM) if len(l.split()) == 3}
 def free_gb():   # free memory of Windows (the run stops under 0.7 GB: other work goes on beside it)
@@ -54,10 +55,12 @@ while Q:
                 if t: g.write(own, struct.pack('<2B', 32, 0) + b'\xff' * 30 + struct.pack('<BHB', 0x20, s['event'], 255)); g.write(NM['_mpdClearedSection'], struct.pack('<Q', own)); [g.run(3) for _ in range(12) if not (g.call('cutscene').get('event') or {}).get('running')]; q8(NM['_mpdClearedSection']) == own and g.write(NM['_mpdClearedSection'], struct.pack('<Q', t)); asked = True; tries += 1; idle = 0; continue
             if v % 600 < step and free_gb() < .7: raise KeyboardInterrupt('memory short')
             ran, still = (ran + 1, 0) if on else (ran, still + step)
+            if FINE: step = 1 if FINE[0] <= v < FINE[1] else coarse
+            if FINE and v >= FINE[1]: break
             if HOOK: HOOK['each'](g, v, NM, d)
             if (hit and ran >= 3 and still > 200) or (not (hit and ran >= 3) and still > 1200): break
-            p = d / f'{v:05}.ppm'; g.call('present_dump', path=str(p.resolve())); g.call('input', buttons=['circle'], vsyncs=4) if on and v % 24 < step else None;   # (outside a scene the button would draw the weapon)
-            g.run(step); P.rood_rpc.wait_for_file(p, 60); v += step
+            p = d / f'{v:05}.ppm'; film = not FINE or step == 1; film and g.call('present_dump', path=str(p.resolve())); g.call('input', buttons=['circle'], vsyncs=4) if on and v % 24 < step else None;   # (outside a scene the button would draw the weapon)
+            g.run(step); film and P.rood_rpc.wait_for_file(p, 60); v += step
         (d / 'log.txt').write_text(note or f'{v} vsyncs, script seen {ran}, event {"seen" if hit else "NOT seen"}'); done += 1; print(f'{time.time() - T:.0f}s', k, len(list(d.glob('*.ppm'))), 'pictures', note or f'script seen {ran}' + ('' if hit else ' EVENT NOT SEEN'), flush=True)
     except BaseException as x:
         print('STOPPED', k, type(x).__name__, str(x)[:120], P.log_tail(g, 200) if g else '', flush=True); None if isinstance(x, KeyboardInterrupt) else (d / 'log.txt').write_text(f'STOPPED {x}')
