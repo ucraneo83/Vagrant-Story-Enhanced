@@ -30,12 +30,22 @@ def rusted(k, d):
     f = lambda c: (c[1] & 15) << 6 | c[2] >> 2
     lasting = lambda q: k == s.where() or not any(c[0] in (3, 15) and (f(c) < 64 or f(c) == 177) for c in q['conds'])     # (another room's own flags and count of foes are not known here)
     return any(lasting(q) and holds(q) and any(c[0] == 8 and c[1:3] == [d['x'], d['z']] for c in q['conds']) for q in L.EV.get(k, {}).get('triggers', []))
-memo = {}
+memo = {}; seeking = []
+def lock_of(k, d): l = next((q for q in LOCKS.get(k, []) if (q['x'], q['z']) == (d['x'], d['z'])), None); return l['key'] if l and l['state'] in (1, 3) else None
+def lock_cost(k, d):
+    """A locked door whose key he does not have: another way first; the door of the very key he is looking for: never."""
+    i = lock_of(k, d); return 0 if i is None or s.flag(i + 0x1B6) else 1000 if i in seeking else 25
 def cost(k, d):
-    m = (k, d['to'], d['x'], d['z'], s.step(), s.where(), cap)
-    if m not in memo: memo[m] = (500 if (k, d['to']) == ('24/13', '23/5') else 30 if d['layer'] >= 2 else 0) + (300 if AREA.get(d['to'], 0) > cap else 0) + (20 if rusted(k, d) else 0) + (60 if not usable(k, d) else 0)
+    m = (k, d['to'], d['x'], d['z'], s.step(), s.where(), cap, len(seeking))
+    if m not in memo: memo[m] = lock_cost(k, d) + (500 if (k, d['to']) in (('24/13', '23/5'), ('24/8', '24/14')) else 30 if d['layer'] >= 2 else 0) + (300 if AREA.get(d['to'], 0) > cap else 0) + (20 if rusted(k, d) else 0) + (60 if not usable(k, d) else 0)
     return memo[m]
 def way(a, b):
+    own = getattr(s, 'cache', None) is None
+    if own: s.cache = {}                                                # (nothing changes while a route is searched)
+    try: return way_(a, b)
+    finally:
+        if own: s.cache = None
+def way_(a, b):
     q = [(0, a, None)]; prev = {}
     while q:
         c, k, p = heapq.heappop(q)
@@ -56,10 +66,36 @@ def clear():
         if r is True: return True
         if r == 'scene': scenes(); return False
     s.say('foes left', [(q.get('id'), q.get('currentHP')) for q in s.foes()]); return False
-def key(r, k, to): i = int(r.split()[1]); s.help('key or sigil', i, 'given for the door', k, '->', to); s.flag(i + 0x1B6, 2 if i >= 0x1D2 else 1)
+SOURCE = {}   # key or sigil -> (the room where the game gives it, 'chest' or 'foe'): items.json, drops.json (play_drops.py)
+for i_, v_ in json.loads((L.HERE / 'items.json').read_text()).items():
+    for q_ in v_:
+        if q_[1] == 'chest': SOURCE[int(i_)] = (q_[0], 'chest')
+for i_, v_ in (json.loads((L.HERE / 'drops.json').read_text()) if (L.HERE / 'drops.json').exists() else {}).items(): SOURCE.setdefault(int(i_), (v_, 'foe'))
+fetching = []
+def fetch(i, k):
+    """Goes for a key or sigil where the game gives it, as a player has to, and comes back to room k. False when that room is beyond a later area of the story or it does not work out."""
+    memo.clear(); src = SOURCE.get(i); seeking.append(i); w = src and src[0] not in fetching and way(k, src[0]); own = w and any(all(lock_of(a, d) in seeking for d in s.doors(a) if d['to'] == b) for a, b in zip(w, w[1:]))
+    if not w or own or any(AREA.get(a, 0) > cap for a in w): seeking.pop(); s.say('key', i, 'not to be had now, source', src, 'way', w and len(w), 'behind its own door' if own else ''); return False
+    fetching.append(src[0]); s.say('=== KEY', i, 'from the', src[1], 'in', src[0], len(w), 'rooms away')
+    try:
+        goto(src[0])
+        for _ in range(4):
+            clear(); scenes(); s.free()
+            if s.where() != src[0] or s.flag(i + 0x1B6): break
+            if src[1] == 'chest': s.chest(); scenes()
+            else: s.g.run(60); scenes()
+    except L.Stuck as x: s.say('key', i, 'not fetched:', x)
+    finally: fetching.pop(); seeking.pop(); memo.clear()
+    ok = s.flag(i + 0x1B6); s.say('=== KEY', i, 'fetched' if ok else 'NOT there'); goto(k); return bool(ok)
+def key(r, k, to):
+    i = int(r.split()[1])
+    if not s.flag(i + 0x1B6) and not EXPLORE and fetch(i, k): return
+    if not s.flag(i + 0x1B6): give(i, k, to)
+def give(i, k, to): memo.clear(); s.help('key or sigil', i, 'given for the door', k, '->', to); s.flag(i + 0x1B6, 2 if i >= 0x1D2 else 1)
 tried_key = set()
 def through(k, to):
     """One door."""
+    s.helps_here.pop((k, to), None)                                     # (at most six helps each time)
     for t in range(9):
         if t == 1 and any(rusted(k, d) for d in s.doors(k) if d['to'] == to):
             if events(k, lambda: s.where() != k, new=True) and s.where() != k: return 'room'
@@ -67,6 +103,7 @@ def through(k, to):
         ds = [d for d in s.doors(k) if d['to'] == to and usable(k, d)]
         if not ds: s.say('door not open yet', k, '->', to, [(d['need'], d['flag'], s.flag(d['flag'])) for d in s.doors(k) if d['to'] == to]); return 'closed'
         r = s.lift_out(ds[0]['x'], ds[0]['z']) if ds[0]['layer'] >= 2 else s.walk([(d['x'], d['z']) for d in ds])
+        if r == 'late' and ds[0]['layer'] >= 2: s.say('no way up or down here', k, '->', to); return 'late'       # (each try takes minutes)
         if r == 'there':
             p = s.pos(); g = s.geo(); x, z = p[0] // L.T, p[2] // L.T
             for dx, dz in sorted(((1, 0), (-1, 0), (0, 1), (0, -1)), key=lambda v: min(x if v[0] < 0 else 99, z if v[1] < 0 else 99, g['w'] - 1 - x if v[0] > 0 else 99, g['h'] - 1 - z if v[1] > 0 else 99)):
@@ -85,8 +122,8 @@ def through(k, to):
             if s.where() != k: return 'room'
             s.hurry = 1; continue
         elif s.where() != k: return 'room'
-        elif r in ('nopath', 'stuck', 'late') and t >= 1 and s.helps_here.get(k, 0) < 6:
-            s.helps_here[k] = s.helps_here.get(k, 0) + 1; s.over_it([(d['x'], d['z']) for d in ds], r)
+        elif r in ('nopath', 'stuck', 'late') and t >= 1 and s.helps_here.get((k, to), 0) < 6:
+            s.helps_here[k, to] = s.helps_here.get((k, to), 0) + 1; s.over_it([(d['x'], d['z']) for d in ds], r)
         elif r in ('nopath', 'sealed', 'stuck', 'late', 'lift is off') and t >= 1: return r
     return 'no'
 def goto(b, limit=80):
@@ -149,6 +186,10 @@ def event(b, n, ar):
         if ok(): return
         if events(b, ok, n if isinstance(n, int) else 999): return
     raise L.Stuck(f'step {n} area {ar} do not come in {b}: step {s.step()} area {s.flag(187)}')
+KEYS = {}     # room -> the keys and sigils in its chest
+for i_, v_ in json.loads((L.HERE / 'items.json').read_text()).items():
+    for q_ in v_:
+        if q_[1] == 'chest': KEYS.setdefault(q_[0], set()).add(int(i_))
 LOCKS = json.loads((L.HERE / 'locks.json').read_text()); SEEN = L.HERE / 'visited.json'
 def closed(k, d, off):
     """Why this door cannot be used now, or None."""
@@ -159,7 +200,7 @@ def closed(k, d, off):
     return None
 def explore():
     """Room after room: always the nearest one not seen yet that can be reached as things stand. No keys are given."""
-    seen = json.loads(SEEN.read_text()) if SEEN.exists() else {}; off = {}; real = [k for k, v in L.GRAPH.items() if any((d[0], d[1]) != (0, 255) for d in v['doors'])]; n0 = len(seen)
+    seen = json.loads(SEEN.read_text()) if SEEN.exists() else {}; off = {}; real = [k for k, v in L.GRAPH.items() if any((d[0], d[1]) != (0, 255) for d in v['doors'])]; n0 = len(seen); back = set(); rest = False
     while time.time() - s.t < secs:
         scenes(); k = s.here(); shut.clear()
         if k not in seen:
@@ -168,15 +209,22 @@ def explore():
             if s.where() == k and not any(q['story'] for q in L.EV[k]['triggers'] if holds(q)): events(k, lambda: False, new=True); scenes()
             r['helps'] = len(s.helped) - r['helps']; seen[k] = r; SEEN.write_text(json.dumps(seen, indent=0)); s.say('SEEN', k, r, len(seen), 'rooms')
             continue
-        s.cache = {}; q = [(0, k)]; prev = {k: None}; dist = {k: 0}; goal = None                     # the nearest room not seen
+        if (k in back or (rest and 'story' in seen[k])) and 'chest' not in seen[k]:                    # a room the story only passed through: its chest now
+            clear(); scenes()
+            if s.where() == k: seen[k]['chest'] = s.chest(); scenes(); SEEN.write_text(json.dumps(seen, indent=0)); s.say('CHEST', k, seen[k]['chest'], 'keys', [i for i in sorted(KEYS.get(k, ())) if s.flag(i + 0x1B6)])
+            else: seen[k]['chest'] = 'left the room'
+            off.clear(); continue
+        s.cache = {}; q = [(0, k)]; prev = {k: None}; dist = {k: 0}; goal = None                     # the nearest room not seen, or with a key left behind in its chest; when there is none, the story rooms' other chests
+        back = {a for a, i in KEYS.items() if a in seen and 'chest' not in seen[a] and any(not s.flag(n + 0x1B6) for n in i)}
         while q:
             c, a = heapq.heappop(q)
-            if a not in seen and a != k: goal = a; break
+            if (a not in seen or a in back or (rest and 'story' in seen[a] and 'chest' not in seen[a])) and a != k: goal = a; break
             for d in (s.doors(a) if a in L.GRAPH else []):
                 if d['to'] not in L.GRAPH or closed(a, d, off): continue
                 e = c + 1 + (5 if d['layer'] >= 2 else 0) + (3 if rusted(a, d) else 0)
                 if e < dist.get(d['to'], 1e9): dist[d['to']] = e; prev[d['to']] = a; heapq.heappush(q, (e, d['to']))
         s.cache = None
+        if not goal and not rest: rest = True; off.clear(); s.say('NO MORE NEW ROOMS from here:', len(seen), 'of', len(real), '; now the chests of the story rooms'); continue
         if not goal: break
         w = [goal]
         while prev[w[-1]]: w.append(prev[w[-1]])
@@ -193,6 +241,9 @@ try:
     while s.step() == 0 and s.where() != '9/0':          # the prologue: a fight, scenes
         scenes(); s.here(); clear(); s.g.run(60); scenes()
         if time.time() - s.t > secs: raise SystemExit('time over')
+    cap = s.flag(187)
+    for i in map(int, filter(None, L.os.environ.get('FETCH', '').split(','))):   # FETCH=476,477: keys a stopped run was on its way to
+        if not s.flag(i + 0x1B6): fetch(i, s.here())
     s.strong(True); start_i = int(sys.argv[5]) if len(sys.argv) > 5 else -1; done_i = start_i
     here_i = 0
     for i, (b, n, ar) in enumerate(ROUTE):             # where the story stands: the first goal not reached

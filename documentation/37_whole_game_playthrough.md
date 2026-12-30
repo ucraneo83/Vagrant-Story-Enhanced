@@ -9,7 +9,7 @@ targeting sphere. The game ran without a picture, at about seven to ten times no
 
 It was first played whole in stretches joined by save states, while the script was being written. Then it was played from New Game in one run without a
 save state: 176 different rooms and 48 minutes, up to step 75 in the last cathedral. There the script took a wrong lift (its own mistake, corrected) and
-went on to the credits from a save state a few rooms earlier. One unbroken run from New Game to the credits is still to be done.
+went on to the credits from a save state a few rooms earlier. (The unbroken run followed on 29 December on build 17: 41_playthroughs_build_17.md.)
 
 ## The story's own order
 - Flag 130 is the story step, 0 to 83.

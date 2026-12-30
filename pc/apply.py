@@ -140,6 +140,48 @@ sub('pc/src/ui/ui_settings.cpp', ('extern int pc_qol_skip_charging, pc_qol_skip_
     ('\n    // Gameplay\n    static const char* const map[]', rows + '\n    // Gameplay\n    static const char* const map[]'))
 sub('pc/src/ui/option_pages.cpp', ('    {"rood.options/display", "Display",', f'    {{"rood.options/enhanced", "{TITLE}", "{HELP}", nullptr}},\n    {{"rood.options/enhanced_help", "{TITLE2}", "{HELP2}", nullptr}},\n    {{"rood.options/display", "Display",'))
 sub('pc/plugins/rood.options/main.lua', ('  { id = "display", title = "Display",', ''.join(f'  {{ id = "{i}", title = "{t}", help = "{h}",\n    rows = {{\n      ' + ', '.join(f'"enh_{k}"' for k, _, _ in L) + ',\n    } },\n' for i, t, h, L in (('enhanced', TITLE, HELP, S), ('enhanced_help', TITLE2, HELP2, S2))) + '  { id = "display", title = "Display",'))
+# ---- wide screen: what hangs over foes was still measured against the 4:3 picture's edges (0 and 320): a foe in the outer parts got no damage number and no status word, the arrow to a foe out of
+# sight stood inside the picture beside a foe in plain sight, and no rain fell there. psx.worldViewSpan() gives the edges the picture really has (0 and 320 at 4:3), as rood-boi's snow already asks (documentation/43)
+span = '    const span = psx.worldViewSpan();\n'
+sub(B + 'vs_battle_drawActorMarker.zig', ("""                if (position.vx < 16) {
+                    position.vx = 16;
+""", """                const span = psx.worldViewSpan();
+                if (position.vx < span[0] + 16) {
+                    position.vx = psx.conv(i16, span[0] + 16);
+"""), ("""                if (position.vx > 304) {
+                    position.vx = 304;
+""", """                if (position.vx > span[1] - 16) {
+                    position.vx = psx.conv(i16, span[1] - 16);
+"""))
+sub(B + 'vs_battle_queueActorValueLabel.zig', ('        if (@as(u16, @bitCast(position.vx)) >= 321) return 0;\n', '        const span = psx.worldViewSpan();\n        if (position.vx < span[0] or position.vx > span[1]) return 0;\n'))
+sub(B + 'vs_battle_queueActorStatusLabel.zig', ('        if (psx.conv(u16, sp10.vx) >= 0x141) return 0;\n', '        const span = psx.worldViewSpan();\n        if (sp10.vx < span[0] or sp10.vx > span[1]) return 0;\n'))
+sub(B + 'vs_battle_drawActorValueLabel.zig', ('    i = @as(c_int, q.displayTextLen) -% 1;\n', span + '    i = @as(c_int, q.displayTextLen) -% 1;\n'), ('        if (psx.conv(c_uint, x +% 8) < 328) {\n', '        if (x >= span[0] - 8 and x < span[1]) {\n'))
+sub(B + 'vs_battle_drawActorStatusLabel.zig', ('    const scratch = common.scratch.get();\n', '    const scratch = common.scratch.get();\n' + span), ('        if (x < 320 and x +% w >= 0) {\n', '        if (x < span[1] and x +% w >= span[0]) {\n'))
+sub(B + 'vs_battle_drawLockedFloatingLabel.zig', ('    const scratch = common.scratch.get();\n', '    const scratch = common.scratch.get();\n' + span), ('        if ((x < 320) and ((x +% w) >= 0)) {\n', '        if (x < span[1] and x +% w >= span[0]) {\n'))
+# (and both were held 32 dots inside the 4:3 picture: beside the foe instead of over him)
+sub(B + 'vs_battle_updateAndDrawFloatingLabels.zig', ("""                if (screen[0] < 32) screen[0] = 32;
+                if (screen[0] > 288) screen[0] = 288;
+""", """                const span = psx.worldViewSpan();
+                if (screen[0] < span[0] + 32) screen[0] = psx.conv(i16, span[0] + 32);
+                if (screen[0] > span[1] - 32) screen[0] = psx.conv(i16, span[1] - 32);
+"""))
+sub(B + 'vs_battle_placeActorValueLabel.zig', ("""    if (pos[0] < 32) {
+        pos[0] = 32;
+    }
+    if (pos[0] > 288) {
+        pos[0] = 288;
+    }
+""", """    const span = psx.worldViewSpan();
+    if (pos[0] < span[0] + 32) {
+        pos[0] = psx.conv(c_short, span[0] + 32);
+    }
+    if (pos[0] > span[1] - 32) {
+        pos[0] = psx.conv(c_short, span[1] - 32);
+    }
+"""))
+sub(B + 'vs_effects_drawRainParticles.zig', ("""and psx.conv(i16, sxy0) > 0 and
+                    psx.conv(i16, sxy0) < 320 and depth > 4)""", """and psx.conv(i16, sxy0) > psx.worldViewSpan()[0] and
+                    psx.conv(i16, sxy0) < psx.worldViewSpan()[1] and depth > 4)"""))
 # ---- effect sheets behind the room (the lightning's white sky, documentation/29): the renderer left out every effect that comes before the room's walls. They are drawn now, over empty surfaces as a model before the room is
 sub('pc/src/gpu_hw.c', ("""    if (!pc_hw_active || !surface_valid)
         return;
@@ -1177,7 +1219,9 @@ static int backdrop_art(int view_w, int view_h)
     return 1;
 }
 """), ('        backdrop_valid = 0;\n        if (backdrop.image.image) {', '        backdrop_valid = 0;\n        backdrop_art_w = 0;\n        if (backdrop.image.image) {'),
-    ('    const vk_image* from = brightness_stage ? &brightness_input.image : &window_image;\n    int x = brightness_stage', '    if (backdrop_art(view_w, view_h)) {\n        backdrop_valid = 1;\n        ++backdrop_keeps;\n        return;\n    }\n    const vk_image* from = brightness_stage ? &brightness_input.image : &window_image;\n    int x = brightness_stage'))
+    # (a save state made in the menu and loaded: the model is on the screen at once and no picture of the world was kept; the artwork does not need one)
+    ('    if ((pc_hw_present_menu_model && pc_hw_present_menu_model()) || !ensure_view(&backdrop, view_w, view_h))\n        return;\n', '    int model = pc_hw_present_menu_model && pc_hw_present_menu_model();\n    if ((model && (backdrop_valid || !pc_ph()->menu_art)) || !ensure_view(&backdrop, view_w, view_h))\n        return;\n'),
+    ('    const vk_image* from = brightness_stage ? &brightness_input.image : &window_image;\n    int x = brightness_stage', '    if (backdrop_art(view_w, view_h)) {\n        backdrop_valid = 1;\n        ++backdrop_keeps;\n        return;\n    }\n    if (model)\n        return;\n    const vk_image* from = brightness_stage ? &brightness_input.image : &window_image;\n    int x = brightness_stage'))
 # the first frame of the Ashley tab's view has the flat tile but no figure yet: with the artwork that was a black flash; the menu draws its ground over such a frame, as over the world
 sub('pc/src/gpu_hw.c', ('    present_menu_model = recordings[newest].menu_model;\n', '    extern int pc_ui_art_shown(void) __attribute__((weak)); /* ui/ui_art.cpp */\n    present_menu_model = recordings[newest].menu_model && (recordings[newest].world || !pc_ui_art_shown || !pc_ui_art_shown());\n'))
 
@@ -1871,9 +1915,65 @@ sub('pc/src/movie.c', ('void pc_movie_start(int asset)\n{\n', 'void pc_movie_sta
 # 28 Dec 2026: a saved session continued in a new process (the graphics device was lost: the game saves, starts again and goes on) or loaded into a running one
 # lacks the length of the room's script section (event_scripts.cpp's own static): every script of the room was refused, and what should have started it (a foe's
 # fall, a door's answer) started it again at every frame, for ever. The length only guards edited scripts; the next room load sets it again.
-sub('pc/src/snapshot.c', ('extern void pc_window_resumed(unsigned vsync) __attribute__((weak));', 'extern void pc_event_door_section(unsigned len) __attribute__((weak)); /* Vagrant Story Enhanced: event_scripts.cpp */\nextern void pc_window_resumed(unsigned vsync) __attribute__((weak));'),
-    ('    char* stack_image = apply(&p, path, 1, &stack_bytes);\n', '    char* stack_image = apply(&p, path, 1, &stack_bytes);\n    if (pc_event_door_section)\n        pc_event_door_section(0x8000); /* the offsets in the section are 15-bit */\n'),
-    ('    char* stack_image = apply(&pending, pending_path, 0, &stack_bytes);\n', '    char* stack_image = apply(&pending, pending_path, 0, &stack_bytes);\n    if (pc_event_door_section)\n        pc_event_door_section(0x8000);\n'))
+sub('pc/src/snapshot.c', ('extern void pc_window_resumed(unsigned vsync) __attribute__((weak));', 'extern void pc_event_door_section(unsigned len) __attribute__((weak)); /* Vagrant Story Enhanced: event_scripts.cpp */\nextern int pc_enh_states_loaded __attribute__((weak)); /* ... ui/loot_bridge.c */\nextern void pc_window_resumed(unsigned vsync) __attribute__((weak));'),
+    ('    char* stack_image = apply(&p, path, 1, &stack_bytes);\n', '    char* stack_image = apply(&p, path, 1, &stack_bytes);\n    if (pc_event_door_section)\n        pc_event_door_section(0x8000); /* the offsets in the section are 15-bit */\n    if (&pc_enh_states_loaded)\n        ++pc_enh_states_loaded;\n'),
+    ('    char* stack_image = apply(&pending, pending_path, 0, &stack_bytes);\n', '    char* stack_image = apply(&pending, pending_path, 0, &stack_bytes);\n    if (pc_event_door_section)\n        pc_event_door_section(0x8000);\n    if (&pc_enh_states_loaded)\n        ++pc_enh_states_loaded;\n'))
+# A save state made in the chest (loot) window: the game's side of the session is in the state, the window itself is not. Without this the window stayed away and the game waited for it for ever (documentation/44).
+sub('pc/src/ui/loot_bridge.c', ('int pc_ui_loot_frame(const pc_ui_input* in)\n{\n    pc_ui_request r;\n    if (!L.active)\n        return 1;\n    if (L.closing)\n        return close_step();\n', '''int pc_enh_states_loaded __attribute__((section(".data.rood_host"))); /* Vagrant Story Enhanced: counted by snapshot.c, not saved state */
+int pc_ui_loot_frame(const pc_ui_input* in)
+{
+    static int seen __attribute__((section(".data.rood_host")));
+    pc_ui_request r;
+    if (!L.active)
+        return 1;
+    if (L.closing)
+        return close_step();
+    if (seen != pc_enh_states_loaded) { /* a save state was loaded: the window shows this session's list afresh (what was taken is taken, in the state) */
+        seen = pc_enh_states_loaded;
+        bag_close();
+        vs_main_bzero(&snap, sizeof snap);
+        pc_ui_loot_open();
+        fill_texts();
+        L.dirty = 1;
+        L.focus = -2;
+        fill();
+        fill();
+    }
+'''))
+sub('pc/src/ui/menu_bridge.c', ('    /* the game left a direct session\'s menu */\n', '    if (!direct.menu && pc_ui_loot_visible()) /* Vagrant Story Enhanced: a save state without this session was loaded while the window showed */\n        pc_ui_loot_close();\n    /* the game left a direct session\'s menu */\n'))
+# the storage container's question ("Check the container?"): the same, put back as pc_ui_container_frame puts back the lists
+sub('pc/src/ui/container_bridge.c', ('    if (!*m7->framed)\n        return;\n    m->stamp = now();\n', '    if (!*m7->framed)\n        return;\n    if (!m->latched) { /* Vagrant Story Enhanced: a save state brought the run back, not the host model */\n        m->latched = 1;\n        m->run = F.run;\n        m->dir = -1;\n        m->phase = PC_UI_CTR_PH_BUSY;\n        m->hide_saved = F.hide_saved;\n    }\n    m->stamp = now();\n'))
+
+# ---- the balloon over a foe (30 December 2026, documentation/45): its signs (one to three dots, then "!" just before he acts) were missing whenever the balloon moved between two game frames. The element that is drawn at the
+# display's rate took the game's own pieces in the order of the list; the game adds each at the head of its slot, so the last one added, the balloon, is drawn first and gives the signs their texture page
+sub('pc/src/hud/hud_bridge.c', ('''/* An element of cells that moves as one: lifted by (dx, dy) between the frames. */
+''', '''static int hud_cells_reversed HUD_HOST; /* Vagrant Story Enhanced: the game's own pieces of one slot: the last added is drawn first */
+/* An element of cells that moves as one: lifted by (dx, dy) between the frames. */
+'''), ('''    if (!hud_cells(first, &end, stop, &ui.hud))
+        return 0;
+    for (int i = 0; i < ui.hud.count; ++i)
+        ui.hud.lift[i][0] = dx, ui.hud.lift[i][1] = dy;
+    return hud_publish(&ui, key, first, end, ramp);
+''', '''    if (!hud_cells(first, &end, stop, &ui.hud))
+        return 0;
+    for (int i = 0, j = ui.hud.count - 1; hud_cells_reversed && i < j; ++i, --j) {
+        const pc_ui_cell cell = ui.hud.cell[i];
+        const unsigned char word = ui.hud.word[i], item = ui.hud.item[i];
+        ui.hud.cell[i] = ui.hud.cell[j], ui.hud.word[i] = ui.hud.word[j], ui.hud.item[i] = ui.hud.item[j];
+        ui.hud.cell[j] = cell, ui.hud.word[j] = word, ui.hud.item[j] = item;
+    }
+    for (int i = 0; i < ui.hud.count; ++i)
+        ui.hud.lift[i][0] = dx, ui.hud.lift[i][1] = dy;
+    return hud_publish(&ui, key, first, end, ramp);
+'''), ('''    classic_finish(PC_HUD_EMOTE, &f, first, end, &slot, 1, 0);
+''', '''    const int by_plugin = classic_finish(PC_HUD_EMOTE, &f, first, end, &slot, 1, 0) == 2;
+'''), ('''    if (emote->draw == 1)
+        publish_hud_moved(PC_HUD_EMOTE,''', '''    hud_cells_reversed = !by_plugin, hud_cells_mode = by_plugin ? 0 : 0x17; /* (the balloon's page, which it leaves set) */
+    if (emote->draw == 1)
+        publish_hud_moved(PC_HUD_EMOTE,'''), ('''(float)(was[1] - emote->y), 0, 0);
+''', '''(float)(was[1] - emote->y), 0, 0);
+    hud_cells_reversed = 0, hud_cells_mode = 0;
+'''))
 
 # ==== the settings in the layout all projects share, and Reduced flashing (29 December 2026; WSL-DIRECTOR/STANDARDS.md "A shared options UI": layout only, our own code)
 # ---- Reduced flashing: the last stage of the picture (where the brightness setting works) lets no large part of it brighten quickly: flash_level.frag, flash_apply.frag. Off unless the player turns it on

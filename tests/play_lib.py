@@ -5,14 +5,44 @@ HERE = pathlib.Path.home() / 'vs/play' if P.LINUX else P.OUTDIR / 'play'; GRAPH 
 NM = {l.split()[2]: int(l.split()[0], 16) for l in open(P.NM) if len(l.split()) == 3}
 D = {0: ['down'], 0x800: ['up'], 0x400: ['left'], 0xC00: ['right'], 0x200: ['down', 'left'], 0xE00: ['down', 'right'], 0x600: ['up', 'left'], 0xA00: ['up', 'right']}
 class Stuck(Exception): pass
+def pack(f):
+    """A finished .ppm picture rewritten as .png (about a third of the size)."""
+    import zlib
+    if not f or not f.exists(): return
+    b = f.read_bytes(); h = b.split(b'\n', 3); w, n = map(int, h[1].split()); d = h[3]; r = 3 * w; c = lambda k, v: struct.pack('>I', len(v)) + k + v + struct.pack('>I', zlib.crc32(k + v))
+    if len(d) < r * n: return
+    f.with_suffix('.png').write_bytes(b'\x89PNG\r\n\x1a\n' + c(b'IHDR', struct.pack('>2I5B', w, n, 8, 2, 0, 0, 0)) + c(b'IDAT', zlib.compress(b''.join(b'\0' + d[i * r:i * r + r] for i in range(n)), 1)) + c(b'IEND', b'')); f.unlink()
 class Play:
     def __init__(s, name, port=47411, snapshot=None, env=None, raw=False, **kw):
-        e = {'ROOD_RENDERER': 'null', **(env or {})}
+        e = {'ROOD_RENDERER': 'null', **(env or {})}; s.look = os.environ.get('LOOK'); s.god = os.environ.get('GOD', '1') != '0' and not raw; s.pics = int(os.environ.get('PICS', '0')); s.ticks = s.shown = s.npic = 0
+        if s.look:                                             # LOOK=handheld (balanced ...): with the picture on, as the player has it; on Windows with the real graphics card
+            o = P.OUTDIR / f'look_{name}'; (o / 'pd/enhanced.look').mkdir(parents=True, exist_ok=True); (o / 'pd/enhanced.look/settings.json').write_text(json.dumps({'look': 'remastered', 'quality': s.look})); (o / 's.cfg').write_text((pathlib.Path(__file__).resolve().parents[1] / f'pc/defaults/{s.look}.cfg').read_text())
+            e.update({'ROOD_RENDERER': 'vulkan', 'ROOD_SETTINGS': str(o / 's.cfg'), 'ROOD_PLUGIN_DATA': str(o / 'pd'), 'ROOD_LIGHTING_PRESET': None, 'ROOD_BUTTON_PROMPTS': 'xbox', 'ROOD_GI': None, 'SDL_VIDEO_DRIVER': os.environ.get('VIDEO', 'offscreen') or None}); kw.setdefault('window', '640x400'); kw.setdefault('wait', 170)
         if snapshot: e['ROOD_SNAPSHOT'] = str(snapshot)
         s.g = P.start(name, port=port, fast=True, env=e, **kw); s.g.sock.settimeout(60); s.states = HERE / 'states'; s.states.mkdir(exist_ok=True, parents=True); s.logf = open(HERE / f'{name}.log', 'a'); s.name = name; s.bad = {}; s.closed = set(); s.room = None; s.t = time.time(); s.rooms = []; s.helped = []
-        if not snapshot: s.g.wait_title(timeout=100)
+        if not snapshot: s.g.wait_title(timeout=170)
         s.g.pause()
         if snapshot and not raw: s.scripts_back()
+        if s.god: s.godmode(); s.help('God mode on (the option of the game, testing)')
+        run = s.g.run
+        if s.pics: s.picdir = HERE / f'pics_{name}'; s.picdir.mkdir(exist_ok=True)
+        def counted(n): r = run(n); s.ticks += n; s.peek(); return r
+        s.g.run = counted
+    def godmode(s): s.g.write(NM['pc_enh_god'], struct.pack('<i', 1))
+    def room_left(s):
+        """Pictures and states are only kept while the drive has more than 3 GB free."""
+        import shutil; ok = shutil.disk_usage(HERE).free > 3 << 30
+        if not ok and not getattr(s, 'full', 0): s.full = 1; s.say('LITTLE DISK SPACE: no more pictures or states from here on')
+        return ok
+    def peek(s):
+        """PICS=n: every n vsyncs of play the picture as shown is kept (NNNN_zone_room_step_what.ppm; play_sheets.py puts them on sheets to look at)."""
+        if not s.pics or s.ticks - s.shown < s.pics: return
+        s.shown = s.ticks; s.npic += 1
+        if not s.room_left(): return
+        try:
+            q = s.st(); what = 'scene' if s.busy() or not q['player'] else 'fight' if s.battle() else 'walk'
+            pack(getattr(s, 'pic', None)); s.pic = (s.picdir / f"{s.npic:04}_{q['zone']:02}_{q['room']:02}_s{s.step():02}_{what}.ppm").resolve(); s.g.call('present_dump', path=str(s.pic))
+        except Exception as x: s.note('no picture', s.npic, str(x)[:120])
     def scripts_back(s):
         """A save state loaded in a new process lacks the length of the room's script section (event_scripts.cpp door_section_len): every room script is refused and its trigger starts it again for ever. Only the development save states; put back here."""
         n = LEN.get(s.where(), 0); a = next((v for k, v in NM.items() if k.endswith('door_section_lenE') or k == 'door_section_len'), None)
@@ -34,7 +64,12 @@ class Play:
         r = s.g.call('state_flag', id=k) if v is None else s.g.call('state_flag', id=k, value=v); return r['value']
     def step(s): return s.flag(130)
     def busy(s): return s.u('vs_event_playbackPhase', 1) != 0 or s.u('vs_battle_screenTransitionStep') != 0 or s.u('vs_battle_execMode') == 3
-    def where(s): q = s.st(); return f"{q['zone']}/{q['room']}"
+    def where(s):
+        c = getattr(s, 'cache', None)
+        if c is not None and 'where' in c: return c['where']
+        q = s.st(); r = f"{q['zone']}/{q['room']}"
+        if c is not None: c['where'] = r
+        return r
     def pos(s):
         q = s.st(); p = q['player']
         if q.get('game_over'): raise Stuck('Game Over')
@@ -42,9 +77,10 @@ class Play:
         if getattr(s, 'mighty', 0) and not getattr(s, 'ending', 0) and q['zone'] == 3 and s.step() == 0: raise Stuck('back at the beginning: he died')
         return p and (p['x'], p['y'], p['z'])
     def foes(s):
-        r = []; bodies = {e['slot'] for e in s.st()['actors']}     # (crates and other things have a record too, but no body)
+        r = []; st = s.st(); bodies = {e['slot'] for e in st['actors']}; dummy = (st['zone'], st['room']) == (9, 17)     # (crates and other things have a record too, but no body)
         for q in s.g.call('battle_state')['actors']:
             a = q.get('actor') or {}
+            if dummy and (a.get('maxHP') or a.get('currentHP') or 0) > 900: continue      # (the practice dummy: it does nothing and takes 180 blows)
             if a.get('id') in bodies and a.get('unk34') and a.get('id') and (a.get('currentHP') or 0) > 0: r.append(a)
         return r
     def doors(s, k): return [dict(to=f'{d[0]}/{d[1]}', x=(d[2] | d[3] << 8) & 31, z=(d[2] | d[3] << 8) >> 5 & 31, layer=(d[2] | d[3] << 8) >> 10 & 7, need=d[4], flag=(d[6] | d[7] << 8) & 1023) for d in GRAPH[k]['doors']]
@@ -67,7 +103,9 @@ class Play:
                 for zz in range(4):
                     for xx in range(4):
                         n1 = (Z // T * 4 + zz) * w * 4 + X // T * 4 + xx; fl[n1] = Y - 128 if fl[n1] is None else min(fl[n1], Y - 128)
-        s3 = struct.unpack(f'<{w * h}I', s.rd(p(2), 4 * w * h)); a = s.rd(p(9), L[9]) if p(9) and L[9] else b''; t = s.rd(p(8), L[8]) if p(8) and L[8] else b''
+        s3 = struct.unpack(f'<{w * h}I', s.rd(p(2), 4 * w * h)); pit = getattr(s, 'pits', {}).get(s.where(), ())      # (a room he has fallen in: tiles of the pit's kind have no floor)
+        if pit: fl = [None if f is not None and f > -16 and s3[(i // (w * 4) >> 2) * w + (i % (w * 4) >> 2)] & 15 in pit else f for i, f in enumerate(fl)]
+        a = s.rd(p(9), L[9]) if p(9) and L[9] else b''; t = s.rd(p(8), L[8]) if p(8) and L[8] else b''
         locks = [dict(zip(('x', 'z', 'layer', 'kind', 'state', 'fx', 'par', 'fade', 'key', 'open', 'link', 'trig', 'delay'), struct.unpack('<4h2B2B3h2B', a[i:i + 20])), at=p(9) + i) for i in range(0, len(a) - 19, 20)]
         trig = [dict(zip(('x', 'z', 'layer', 'kind', 'val', 'par', 'fade'), struct.unpack('<5h2B', t[i:i + 12]))) for i in range(0, len(t) - 11, 12)]
         return dict(w=w, h=h, W=w * 4, H=h * 4, fl=fl, ce=ce, s3=s3, locks=locks, trig=trig, things=things)
@@ -151,6 +189,23 @@ class Play:
         while n: r.append(n); n = prev[n]
         return r[::-1]
     # ---- being strong: the walk is about the way through the game, not about the skill of a script
+    def reward(s):
+        """A reward list in a scene: take all (Square), leave behind what does not fit (Cross, up to Yes, Circle); back out of the inventory first when it is open behind the list."""
+        on = lambda: s.u('_cameraMode') == 4                        # (the list's own counters cannot be read on Windows: they stay 0 there)
+        s.lighten(40); s.g.run(80); s.rewards = getattr(s, 'rewards', 0) + 1
+        if s.rewards % 4 == 0: [s.g.press('cross', vsyncs=4, settle=86) for _ in range(s.rewards // 4 % 5)]
+        if on(): s.g.press('square', vsyncs=4, settle=70)
+        if on():
+            for b, w in (('cross', 80), ('up', 40), ('circle', 90)): s.g.press(b, vsyncs=4, settle=w)
+        s.note('reward list', 'still open' if on() else 'closed')
+        if not on(): s.rewards = 0
+    def lighten(s, limit=44):
+        """Help: throws ordinary items out of a nearly full bag (64 places), as a player does; a key that does not fit cannot be left behind and its list never closes. Keys and sigils (over 457) stay."""
+        a = NM['vs_main_inventory'] + 0xE00; b = s.rd(a, 256); full = [i for i in range(64) if b[4 * i] | b[4 * i + 1] << 8]
+        if len(full) <= limit: return
+        out = [i for i in full if (b[4 * i] | b[4 * i + 1] << 8) < 458][8:]
+        for i in out: s.g.write(a + 4 * i, bytes(4))
+        s.help('bag lightened:', len(out), 'of', len(full), 'items thrown away')
     def me(s): return s.u(s.u('vs_battle_actors', 8) + 64, 8)
     def strong(s, first=False):
         a = s.me()
@@ -167,11 +222,16 @@ class Play:
             q = s.st(); w = (q['zone'], q['room'], s.step())
             if w != seen: s.say('scene' if seen else 'at', f'{w[0]}/{w[1]}', 'story step', w[2]) if seen else None; seen = w
             if q.get('game_over'): raise Stuck('Game Over')
+            if s.busy() and s.u('_cameraMode') == 4:       # a reward list: not the confirm button, which opens Organize
+                s.reward(); n += 400; still = 0; ran = True; continue
             if s.busy() or not q['player']:
                 s.pulse(); n += 29; still = 0; ran = True; same += 1; c = s.u('vs_event_threadCursors', 8)
                 if c != getattr(s, 'cur', None): s.cur = c; same = 0
                 if same and same % 40 == 0 and s.u('_lootListCount', 1):      # a reward list in a scene, the bag full: take what fits, leave the rest
-                    s.note('reward list in a scene', s.u('_lootListCount', 1))
+                    s.note('reward list in a scene', s.u('_lootListCount', 1)); s.lighten(0)
+                    for _ in range(6):                                    # (in the inventory behind the list: back out of it first)
+                        if s.u('_cameraMode') != 4 or s.u('_showLoot', 1): break
+                        s.g.press('cross', vsyncs=4, settle=86); n += 90
                     for b in ('square',) + ('cross',) * (1 + same // 40 % 4) + ('up', 'circle'): s.g.press(b, vsyncs=4, settle=50); n += 54
             else:
                 s.g.run(15); n += 15; still += 15
@@ -180,12 +240,19 @@ class Play:
     # ---- doors and walking
     def here(s):
         k = s.where()
-        if k != s.room: s.room = k; s.rooms.append(k); s.say('ROOM', k, 'step', s.step(), 'foes', len(s.foes()) if s.pos() else '?'); s.save(k)
+        if k != s.room:
+            if s.god and s.i('pc_enh_god') != 1: s.say('GOD MODE HAD GONE OFF in', k); s.godmode()
+            s.lighten(); s.room = k; s.rooms.append(k); s.say('ROOM', k, 'step', s.step(), 'foes', len(s.foes()) if s.pos() else '?', 'steps', s.ticks); s.save(k)
         return k
     def save(s, k):
         f = s.states / f'{s.name}_{len(s.rooms):03}_{k.replace("/", "_")}_s{s.step():02}.snap'
         while f.exists(): f = f.with_name(f.stem + 'x.snap')
-        try: s.g.call('snapshot', action='save', path=str(f)); s.last = f
+        if not s.room_left(): return
+        try:
+            s.g.call('snapshot', action='save', path=str(f)); s.last = f; s.kept = getattr(s, 'kept', []) + [f]
+            if len(s.kept) > 15:                                   # (12 MB each: the last 15 stay, and every tenth)
+                o = s.kept.pop(0); s.nkept = getattr(s, 'nkept', 0) + 1
+                if s.nkept % 10: o.unlink(missing_ok=True)
         except Exception as x: s.say('no save state', str(x)[:120])
     def free(s):
         """Out of an open targeting sphere or a running blow, so that he can walk."""
@@ -209,10 +276,15 @@ class Play:
                 if not on(): return
             s.g.run(40)
         raise Stuck('the loot list does not close')
+    def place(s, what, v):
+        """Ashley's own position or facing, written at its place in his record (the Windows build has no table of names for it)."""
+        r = s.u('vs_actors_actorRecords', 8); at = {'x': 0x1C, 'y': 0x1E, 'z': 0x20, 'facing': 0x26}[what]; p = s.st()['player']; now = struct.unpack('<h', s.rd(r + at, 2))[0]
+        if p and abs((now - p[what] + 2048) % 4096 - 2048 if what == 'facing' else now - p[what]) > 8: raise Stuck(f'the place of {what} in the record is not where it was: {now} {p[what]}')
+        s.g.write(r + at, struct.pack('<h', v if v < 32768 else v - 65536))
     def put(s, c):
         """Help: Ashley set down on a quarter tile he cannot reach by himself."""
         g = s.geo(); f = g['fl'][c[1] * g['W'] + c[0]]
-        for a, v in zip('xyz', (c[0] * 32 + 16, f - 4, c[1] * 32 + 16)): s.g.store(f'vs_actors_actorRecords[0]->instance.position.v{a}', v)
+        for a, v in zip('xyz', (c[0] * 32 + 16, f - 4, c[1] * 32 + 16)): s.place(a, v)
         s.g.run(30)
     def over_it(s, goals, why):
         """Help: past the first place on the way that needs more than walking, jumping and lifts (stacked crates and the like)."""
@@ -327,7 +399,10 @@ class Play:
             if l and -10 < p[1] - l['pos'][1] < 40 or not l: s.steer(dx, dz, 6)
             elif p[1] - l['pos'][1] < 260: s.hop(A, l['pos'][1])
             elif p[1] - l['pos'][1] < 330: s.leap_to(dx, dz, l['pos'][1])
-            else: s.g.run(20)
+            elif t < 8 or l['stops'][0][1] != l['stops'][-1][1] and any(-20 <= p[1] - S[1] < 330 for S in l['stops']): s.g.run(20)
+            else:                                                  # too high to jump to: a player stacks crates
+                for a, v in zip('xyz', (A[0], l['pos'][1] - 4, A[1])): s.place(a, v)
+                s.g.run(20); s.help('set on a lift that stands too high for a jump', k, 'from', p, 'to', s.pos())
         return 'late'
     def gap(s, a, b):
         """A running jump from quarter a to quarter b."""
@@ -366,7 +441,13 @@ class Play:
         while n < limit:
             n += 1
             if s.where() != k: return 'room'
-            if s.busy(): return 'scene'
+            if s.busy():
+                p = s.st()['player']
+                if last and p and p['y'] > last[1] + 150 and s.u('vs_battle_screenTransitionStep') == 1:      # off an edge into a pit: the game sets him back at the door
+                    s.advance(); s.falls = getattr(s, 'falls', 0) + 1; s.say('fell into a pit in', k, 'at', last)
+                    g = s.geo(); kinds = {g['s3'][(q[1] >> 2) * g['w'] + (q[0] >> 2)] & 15 for q in w[i:i + 6] if len(q) == 2}; s.pits = getattr(s, 'pits', {}); s.pits.setdefault(k, set()).update({15} & kinds)
+                    return 'stuck' if s.where() == k else 'room'
+                return 'scene'
             if lift:
                 p = s.pos()
                 if p and (not w or abs(w[-1][0] - p[0] // 32) + abs(w[-1][1] - p[2] // 32) <= 1):
@@ -414,6 +495,8 @@ class Play:
         if not a or not n: return None
         x, z, layer, lid, is_open, _, lock, _, done, face = struct.unpack('<10h', s.rd(a, 20)); is_open = is_open or s.flag(done + 0x3C0); side = [(x, z + 1), (x + 1, z), (x, z - 1), (x - 1, z)][face & 3]; k = s.where(); s.say('chest at', (x, z), 'open' if is_open else 'closed')
         if is_open: return True
+        if done >= 64: return 'container'                          # (the storage container: opens its own menu, never counts as opened)
+        if lock == 2 and not s.flag(done + 0x3C0): s.say('   sealed by magic: the spell Unlock is needed'); return 'sealed by magic'
         r = s.walk([side])
         if r in ('nopath', 'stuck', 'late'): s.over_it([side], 'chest ' + r)
         for t in range(6):
@@ -424,13 +507,13 @@ class Play:
                 p = s.pos(); dx, dz = side[0] * T + 64 - p[0], side[1] * T + 64 - p[2]
                 if M() == 9 or abs(dx) + abs(dz) < 24: break
                 s.steer(dx, dz, 2)
-            if M() != 9: s.g.store('vs_actors_actorRecords[0]->instance.facing', [0, 1024, 2048, 3072][face & 3]); s.g.run(4); s.g.press('cross', vsyncs=3, settle=40)
+            if M() != 9: s.place('facing', [0, 1024, 2048, 3072][face & 3]); s.g.run(4); s.g.press('cross', vsyncs=3, settle=40)
             for n in range(40):
                 if M() != 9: break
                 s.g.press('square', vsyncs=4, settle=40)
                 if M() == 9 and n % 6 == 5: [s.g.press(q, vsyncs=4, settle=50) for q in ('cross',) * (1 + n // 6 % 2) + ('up', 'circle')]
             if s.flag(done + 0x3C0): break
-        s.free(); s.say('chest open' if s.flag(done + 0x3C0) else 'chest not opened'); return True
+        s.free(); ok = s.flag(done + 0x3C0); s.say('chest open' if ok else f'chest not opened, lock {lock}', '' if ok or lock <= 0 else 'key held' if s.flag(lock + 0x1B6) else 'no key'); return bool(ok) or f'not opened, lock {lock}'
     def door_open(s, l, dx, dz):
         s.sheathe(); k0 = s.where(); s.steer(dx, dz, 8)
         if l['state'] in (1, 3):

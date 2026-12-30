@@ -42,7 +42,7 @@ OPTIONS (menu > System)
 UPDATES
   Copy the new version over this folder. Saves (pc/save), settings (pc/user) and the disc are not touched.
   Steam starts the folder it was given first: a new folder next to the old one (Downloads, "VagrantStoryEnhanced (1)") changes nothing.
-  Check: the menu (Y) shows the build at the bottom left, for example BUILD 17. No number there: build 9 or older.
+  Check: the menu (Y) shows the build at the bottom left, for example BUILD 18. No number there: build 9 or older.
 
 IF SOMETHING GOES WRONG
   rood.log in this folder says what happened. Please note the room and what you were doing.
@@ -50,11 +50,20 @@ IF SOMETHING GOES WRONG
   or lighting that was changed on another page.
 
 HOW FAR IT IS TESTED
-  The whole game was played by a script on the Linux program (build 15). On a real Steam Deck parts of it were played by hand with earlier
-  builds; how fast this build runs there has not been measured yet. The Windows version was only started and checked for short times on one Windows 11 PC
-  (GeForce GTX 1650); nobody has played it for long on Windows. What to try: TESTING.md in this folder.
+  The whole game was played by scripts from a new game to the credits on the Linux program, without picture (builds 15 and 17), and most of the optional
+  rooms too. The Windows program (build 17) was played by a script with its picture, nearly up to the end, on one PC (GeForce GTX 1650), and the
+  pictures were looked at. This build passed our automatic tests. On a real Steam Deck parts of the game were played by hand with earlier builds;
+  how fast this build runs there has not been measured yet, and nobody has played the Windows version by hand for long. What to try: TESTING.md in
+  this folder.
 
 BUILDS
+  18 (30 December 2026) The balloons over foes show their signs again, as on the PlayStation: one to three dots, then "!" just before an attack.
+                        In the wide picture, foes near the left and right edge now show their damage numbers, status words and LOCKED,
+                        the arrow to a foe out of sight stands at the edge, and rain falls there too.
+                        Save states (option, off until you turn it on): one made in the window of a chest left the game stuck after loading;
+                        it now comes back with its window. One made at the storage container's question or in the menu comes back complete too.
+                        Save states of build 17 do not load in this build; the game's own saves do.
+                        CRC32 of the program: Steam Deck (rood) E2C8AFF5, Windows (rood.exe) C82D2916
   17 (29 December 2026) New: Accessibility > God mode (testing). Ashley loses no HP and cannot die, and a fall into a pit puts him back at the
                         door. Status effects, wear and RISK stay. Off until you turn it on; with it off the game is the same as before.
                         CRC32 of the program: Steam Deck (rood) 3ED73693, Windows (rood.exe) 4919D787

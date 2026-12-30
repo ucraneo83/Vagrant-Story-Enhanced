@@ -19,6 +19,8 @@ chain python3 -u $T/pc_chain.py $C 8 10
 resume python3 -u $T/pc_resume.py 47961
 god_off python3 -u $T/pc_god.py $C 47971 $HOME/vs/pc/cases 0
 god_on python3 -u $T/pc_god.py $C 47972 $HOME/vs/pc/cases 1
+wide43 python3 -u $T/pc_wide.py $C 47981 4:3
+wide169 python3 -u $T/pc_wide.py $C 47982 16:9
 X
 xargs -P ${JOBS:-4} -L 1 bash -c 'n=$0; timeout ${LIMIT:-100} "$@" > log/$n 2>&1; echo $? >> log/$n' < $O/jobs
-for f in equal switch equip blades shields armor pp_off pp_on menus camera save extras same look chain resume god_off god_on; do echo "[$f] $(grep -E "all as expected|all correct|WRONG|CHECK|STOPPED|Error|lost|switching|did not start" log/$f | cut -c1-230 | tail -4 | tr '\n' ' ')"; done
+for f in equal switch equip blades shields armor pp_off pp_on menus camera save extras same look chain resume god_off god_on wide43 wide169; do echo "[$f] $(grep -E "all as expected|all correct|WRONG|CHECK|STOPPED|Error|lost|switching|did not start" log/$f | cut -c1-230 | tail -4 | tr '\n' ' ')"; done
