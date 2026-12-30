@@ -39,7 +39,7 @@ while Q:
             g.run(1 if swap else 2); st = g.state(); swap = swap and instead()
             if (st.get('zone'), st.get('room')) == (z, r): break
         else: note = 'not entered: ' + str(a.get('message'))[:120]
-        end = min(most, int(s['frames'] * 1.5) + (400 if s['event'] < 0 else 7600 if os.environ.get('VS_AFTER') else 1100)) if not note else 0; ran = still = 0; asked = s['event'] < 0; v = 0; idle = 0; tries = 0; hit = s['event'] < 0   # (hit: the wanted event itself has run, not only the room's own before it)
+        end = min(most, int(s['frames'] * 1.5) + ((2400 if os.environ.get('VS_AFTER') else 400) if s['event'] < 0 else 7600 if os.environ.get('VS_AFTER') else 1100)) if not note else 0; ran = still = 0; asked = s['event'] < 0; v = 0; idle = 0; tries = 0; hit = s['event'] < 0   # (hit: the wanted event itself has run, not only the room's own before it)
         for _ in range(240):
             if not swap: break
             g.run(1); swap = instead()

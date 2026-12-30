@@ -1869,6 +1869,211 @@ for name in ('beginActorJumpMovement', 'drawActorModelWhileHidden', 'playActorAn
         t, n = re.subn(r'(psx\.at\(v\.g\.vs_actors_actorRecords\(\), \w+\)\.\*)\.\?;', r'\1 orelse return%s; // Vagrant Story Enhanced: nobody there' % (' 0' if m[1] == 'c_int' else ''), t)
     assert n >= 1, (name, m[1]); f.write_text(t, encoding='utf-8', newline='\n')
 
+# rings, grids and cloud surfaces against the room (the last boss's "Bloody Sin": the tower was missing behind its clouds, documentation/46): they were drawn over all of the room. On the PlayStation each of their pieces has a slot in the
+# ordering table and every room polygon in a nearer slot is painted after it. The room's slot at each dot is kept already (VK_TOKEN_ROOM_KEY), so a piece now leaves out the dots where the room's own surface lies in a nearer slot than its own.
+# Also: a piece with a corner past the table's far end was left out, though the game had kept it by the mean of its corners: a cloud dome had straight cut edges
+sub('pc/src/draw_items.h', ('    const struct pc_grid* grid;\n} pc_patch;', '    const struct pc_grid* grid;\n    const short* slots; /* Vagrant Story Enhanced: the ordering table slot of each cell (pc_prim_patch) */\n} pc_patch;'))
+sub('pc/src/prim_native.inc', ("""            int drawn = 0, depth;
+            for (int k = 0; k < cells; k++)
+                if (prim_patch_depth(r, k, &depth))
+                    keys[drawn++] = (long long)depth * 256 + k;
+""", """            int drawn = 0, depth;
+            short slots[PRIM_MAX_CELLS] = { 0 }; /* Vagrant Story Enhanced */
+            for (int k = 0; k < cells; k++)
+                if (prim_patch_depth(r, k, &depth)) {
+                    keys[drawn++] = (long long)depth * 256 + k;
+                    slots[k] = (short)(depth < 0 ? 0 : depth);
+                }
+            pc_patch placed = *p;
+            placed.slots = slots;
+"""), ('            if (pc_effect_patch_native(p, order, &list, &first)) {', '            if (pc_effect_patch_native(&placed, order, &list, &first)) {'))
+sub('pc/src/effect_native.c', ("""                q->flags = RENDER_POLY_QUAD | RENDER_POLY_DOUBLE_SIDED;
+                cell_entry[r * ncols + c]""", """                q->flags = RENDER_POLY_QUAD | RENDER_POLY_DOUBLE_SIDED;
+                const int slot = p->slots ? p->slots[r * ncols + c] : 0; /* Vagrant Story Enhanced: 0: before the whole room */
+                q->bias = (uint8_t)slot, q->uv_effect = (uint8_t)(slot >> 8);
+                cell_entry[r * ncols + c]"""),
+    ('    static uint32_t cell_entry[PATCH_POINTS * 2], entries[PATCH_POINTS * 2];\n', '    static uint32_t cell_entry[PATCH_POINTS * 2], entries[PATCH_POINTS * 2];\n    static uint8_t kept[PATCH_POINTS * 2]; /* Vagrant Story Enhanced: which cells are drawn is the game\'s decision */\n    memset(kept, RENDER_TRANSLUCENT_DECIDED, sizeof kept);\n'),
+    ('render_list_translucent(patch_list, entries, NULL, cells);', 'render_list_translucent(patch_list, entries, kept, cells);'),
+    ('            cell_entry[c0 + k] = (uint32_t)instance << 16 | (uint32_t)k;\n', '            const int slot = c->slot < 0 || c->slot > 0x7ff ? 0 : c->slot; /* Vagrant Story Enhanced */\n            q->bias = (uint8_t)slot, q->uv_effect = (uint8_t)(slot >> 8);\n            cell_entry[c0 + k] = (uint32_t)instance << 16 | (uint32_t)k;\n'),
+    ('    static uint32_t cell_entry[4096], entries[4096];\n', '    static uint32_t cell_entry[4096], entries[4096];\n    static uint8_t kept[4096]; /* Vagrant Story Enhanced */\n    memset(kept, RENDER_TRANSLUCENT_DECIDED, sizeof kept);\n'),
+    ('render_list_translucent(list, entries, NULL, count);', 'render_list_translucent(list, entries, kept, count);'))
+sub('pc/src/vk_render.inc', ('            s.room_only = room->view, s.ubo.occl_soft[2] = 1;\n    }\n', """            s.room_only = room->view, s.ubo.occl_soft[2] = 1;
+    }
+    if (effects == RENDER_EFFECTS_OVERLAY && vk_room_keyed == set) { /* Vagrant Story Enhanced: the room's polygons in nearer slots stay before it */
+        const int many = vk_hw_token_samples(target->fbo) > 1;
+        const vk_image* key = vk_hw_depth(many ? VK_TOKEN_MS_ROOM_KEY : VK_TOKEN_ROOM_KEY);
+        const vk_image* room = vk_hw_depth(many ? VK_TOKEN_MS_ROOM_ONLY : VK_TOKEN_ROOM_ONLY);
+        if (key && room)
+            s.room_key = key->view, s.room_only = room->view, s.ubo.surface_test = 5;
+    }
+"""))
+sub('pc/shaders/vulkan/native.geom', ('    if ((flags & 8u) != 0u) { sprite_main(); return; }\n', '    if (u.surface_test == 5) order_key = g_bias[0] | (g_effect[0] << 8); // Vagrant Story Enhanced: an effect piece\'s slot (effect_native.c)\n    if ((flags & 8u) != 0u) { sprite_main(); return; }\n'))
+sub('pc/shaders/vulkan/native_frag.glsl', ('            : u.surface_test == 3 ? surface_z < 1.0 && v_z > surface_z * 65536.0 * 1.02 + 8.0\n', """            : u.surface_test == 3 ? surface_z < 1.0 && v_z > surface_z * 65536.0 * 1.02 + 8.0
+            // Vagrant Story Enhanced: rings, grids, clouds: where the room's own surface lies in a nearer slot
+            : u.surface_test == 5 ? surface_z < 1.0 && surface_z == texelFetch(room_only, ivec2(gl_FragCoord.xy), 0).r
+                && (uint(texelFetch(room_key, ivec2(gl_FragCoord.xy), 0).r * 16777215.0 + 0.5) >> 10) < v_order
+"""))
+
+# a foe that dies flashed white for one picture (documentation/47): the game turns his palette white in the same step in which it begins to draw him see-through and dark. The pictures in between two steps of the game draw the last step's
+# people again, but with the palettes as they are by then. 2D already goes back to the versions it was drawn with; people, foes and weapons do now too
+sub('pc/src/gpu_hw.c', ("""static void photo_place_opaque(recording* rec, uint32_t list);
+static void record_native(""", """static void photo_place_opaque(recording* rec, uint32_t list);
+typedef struct {
+    recording* rec;
+    uint32_t epoch;
+    int binds;
+} native_binds;
+static int native_bind_visit(void* context, unsigned tpage, unsigned clut)
+{
+    native_binds* n = context;
+    tex_use(tpage, clut, n->epoch, n->rec->binds + n->rec->bind_count, MAX_BINDS - n->rec->bind_count, &n->binds);
+    return 0;
+}
+static void record_native("""), ("""    op->fill = 2;
+    op->order = 0;
+    memcpy(op->clip, clip, sizeof op->clip);
+    op->first = (int)list, op->count = ox, op->blend = oy;
+    op->window = window, op->mask = (unsigned)mask;
+""", """    op->fill = 2;
+    op->order = 0;
+    memcpy(op->clip, clip, sizeof op->clip);
+    op->first = (int)list, op->count = ox, op->blend = oy;
+    op->window = window, op->mask = (unsigned)mask;
+    op->bind_first = rec->bind_count, op->bind_count = 0;
+    if (render_list_objects(list) == 1) { /* Vagrant Story Enhanced: what the models were drawn with */
+        static uint32_t epoch = 1u << 31; /* (apart from the batches' own) */
+        native_binds n = { rec, ++epoch, 0 };
+        render_list_pages(list, native_bind_visit, &n);
+        if (n.binds <= MAX_BINDS - rec->bind_count)
+            op->bind_count = n.binds, rec->bind_count += n.binds;
+    }
+"""), ("""static int draw_native(GLuint fbo, uint32_t list, const int* clip, int ox, int oy, unsigned window, int mask,
+    const render_camera* camera, float t)
+{
+""", """static const res_bind* native_replay_binds; /* Vagrant Story Enhanced: the versions a replayed list of models was drawn with */
+static int native_replay_bind_count;
+static int draw_native(GLuint fbo, uint32_t list, const int* clip, int ox, int oy, unsigned window, int mask,
+    const render_camera* camera, float t)
+{
+"""), ("""        target.window |= WINDOW_RESOURCE; /* every page the list samples is a current pure-upload resource (a replay's lists too: they have no history) */
+    }
+""", """        target.window |= WINDOW_RESOURCE; /* every page the list samples is a current pure-upload resource */
+        if (native_replay_bind_count > 0)
+            tex_rebind(native_replay_binds, native_replay_bind_count); /* (tex_restore before the next one) */
+    }
+"""), ("""            } else
+                draw_native(replay.fbo, (uint32_t)op->first, op->clip, op->count, op->blend, op->window, (int)op->mask,
+                    &camera, t);
+            continue;
+""", """            } else {
+                native_replay_binds = b->binds + op->bind_first, native_replay_bind_count = op->bind_count;
+                draw_native(replay.fbo, (uint32_t)op->first, op->clip, op->count, op->blend, op->window, (int)op->mask,
+                    &camera, t);
+                native_replay_bind_count = 0;
+            }
+            continue;
+"""))
+# the disc as it is or inside a zip, found by its checksum (user's rule of 30 December 2026; enh_disc.c). What it does is shown in a window of its own, drawn without the graphics card: the game's window is not there yet
+shutil.copy(H / 'enh_disc.c', R / 'pc/src/enh_disc.c')
+p = R / 'pc/tools/build_boot.py'; t = p.read_text(encoding='utf-8'); assert t.count('"enhanced",') == 2; p.write_text(t.replace('"enhanced",', '"enhanced", "enh_disc",'), encoding='utf-8', newline='\n')
+sub('pc/src/boot_runtime.c', ("    pc_window_init(window, fast); /* loads the settings (dev_overlay.cpp) */\n", """    if (!studio_app) { /* Vagrant Story Enhanced */
+        extern int pc_enh_disc_ready(void);
+        extern int pc_enh_disc_shown;
+        pc_enh_disc_shown = window;
+        if (!pc_enh_disc_ready())
+            return 1;
+    }
+    pc_window_init(window, fast); /* loads the settings (dev_overlay.cpp) */
+"""))
+shutil.copy(H / 'enh_disc_window.inc', R / 'pc/src/enh_disc_window.inc')
+sub('pc/src/boot_window.c', ("void pc_window_init(int enabled, int run_fast)\n{\n", '#include "enh_disc_window.inc" /* Vagrant Story Enhanced */\nvoid pc_window_init(int enabled, int run_fast)\n{\n'))
+
+# the title screen says how to open the menu and how to leave the game (enhanced.c pc_enh_title_hint); one push of the stick is one line in every menu: a direction ends only when the stick is clearly back, so a stick that trembles
+# at the threshold no longer counts twice (a second pad or a key sent along never did: one pad is active, and all of it is one word)
+sub('pc/src/boot_controller.c', ("""    unsigned result = 0;
+    int x = s->axes[SDL_GAMEPAD_AXIS_LEFTX], y = s->axes[SDL_GAMEPAD_AXIS_LEFTY];
+    if (x < -12000)
+        result |= 1u << 15;
+    if (x > 12000)
+        result |= 1u << 13;
+    if (y < -12000)
+        result |= 1u << 12;
+    if (y > 12000)
+        result |= 1u << 14;
+    return result;
+""", """    unsigned result = 0;
+    static unsigned held; /* Vagrant Story Enhanced: the directions as they were */
+    int x = s->axes[SDL_GAMEPAD_AXIS_LEFTX], y = s->axes[SDL_GAMEPAD_AXIS_LEFTY];
+    const int way[4][2] = { { 15, -x }, { 13, x }, { 12, -y }, { 14, y } };
+    for (int i = 0; i < 4; i++)
+        if (way[i][1] > (held >> way[i][0] & 1 ? 7000 : 12000))
+            result |= 1u << way[i][0];
+    return held = result;
+"""))
+sub('pc/src/boot_gamepad.c', ("""static void log_pad(const char* what, SDL_Gamepad* gamepad)
+""", """/* Vagrant Story Enhanced: what the button bound to the game's `button` (the pad word's bit) is called on what the player holds: the pad in use, else the keyboard. */
+void pc_enh_button_word(int button, char* out, int size)
+{
+    if (button < 0 || button >= PC_PAD_BUTTONS)
+        return;
+    if (!pad) {
+        const char* key = pc_bind_keys[button][0] ? SDL_GetKeyName(pc_bind_keys[button][0]) : "";
+        if (*key)
+            snprintf(out, (size_t)size, "%s", key);
+        return;
+    }
+    const int e = pc_bind_pad[button];
+    const SDL_GamepadType type = SDL_GetGamepadType(pad);
+    const int ps = type == SDL_GAMEPAD_TYPE_PS3 || type == SDL_GAMEPAD_TYPE_PS4 || type == SDL_GAMEPAD_TYPE_PS5;
+    static const char* const labels[] = { "", "A", "B", "X", "Y", "Cross", "Circle", "Square", "Triangle" };
+    const char* word = NULL;
+    if (e == PC_PAD_AXIS(SDL_GAMEPAD_AXIS_LEFT_TRIGGER))
+        word = ps ? "L2" : "LT";
+    else if (e == PC_PAD_AXIS(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER))
+        word = ps ? "R2" : "RT";
+    else if (e == SDL_GAMEPAD_BUTTON_BACK)
+        word = type == SDL_GAMEPAD_TYPE_PS5 ? "Create" : type == SDL_GAMEPAD_TYPE_PS4 ? "Share" : ps ? "Select" : "Back (View)";
+    else if (e == SDL_GAMEPAD_BUTTON_START)
+        word = ps ? "Options" : "Start (Menu)";
+    else if (e == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
+        word = ps ? "L1" : "LB";
+    else if (e == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
+        word = ps ? "R1" : "RB";
+    else if (e >= 0 && e < SDL_GAMEPAD_BUTTON_COUNT) {
+        const int label = SDL_GetGamepadButtonLabel(pad, (SDL_GamepadButton)e);
+        word = label > 0 && label < (int)(sizeof labels / sizeof *labels) ? labels[label] : SDL_GetGamepadStringForButton((SDL_GamepadButton)e);
+    }
+    if (word && *word)
+        snprintf(out, (size_t)size, "%s", word);
+}
+
+static void log_pad(const char* what, SDL_Gamepad* gamepad)
+"""))
+sub('pc/src/savestate_notice.cpp', ("""extern "C" void pc_savestate_notice_draw(void)
+{
+""", """// Vagrant Story Enhanced: the title screen's two lines (enhanced.c pc_enh_title_hint), small, below the copyright.
+extern "C" int pc_enh_title_hint(char* menu, char* leave, int size) __attribute__((weak));
+static void title_hint_draw(void)
+{
+    static char line[2][160];
+    if (!pc_enh_title_hint || !pc_enh_title_hint(line[0], line[1], sizeof line[0]) || pc_gl_view[2] <= 0 || pc_gl_view[3] <= 0)
+        return;
+    ensure_fonts(ui::theme());
+    Frame f;
+    f.dl = ImGui::GetForegroundDrawList();
+    f.W = pc_view_logical_w(pc_view_n());
+    f.k = std::fmin(pc_gl_view[2] / f.W, pc_gl_view[3] / 720.0f);
+    f.ox = pc_gl_view[0] + (pc_gl_view[2] - f.W * f.k) * 0.5f, f.oy = (float)pc_gl_view[1];
+    for (int i = 0; i < 2; ++i) {
+        float x = (f.W - uidraw::measure(f, fonts.label, 22.0f, line[i])) * 0.5f, y = 646.0f + 29.0f * i;
+        outline(2.2f, [&](float dx, float dy) { uidraw::text(f, fonts.label, 22.0f, x + dx, y + dy, 0xE0000000u, line[i], 0.0f); });
+        uidraw::text(f, fonts.label, 22.0f, x, y, 0xFFC4D6E0u, line[i], 0.0f);
+    }
+}
+extern "C" void pc_savestate_notice_draw(void)
+{
+    title_hint_draw();
+"""))
 # The opening film's song on the sound's own clock. The film handed its song over field by field with a lead of 33 ms: any stall of the game (Start: the
 # title menu is made ready) ran it dry, and each time it did 33 ms of silence went in as a new lead, so the song that plays on over the menu broke up.
 # With a sound device the next sectors now come whenever the sound needs them, as the ending's music does. While pictures run it may get half a second

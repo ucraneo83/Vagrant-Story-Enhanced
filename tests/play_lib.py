@@ -19,14 +19,22 @@ class Play:
             o = P.OUTDIR / f'look_{name}'; (o / 'pd/enhanced.look').mkdir(parents=True, exist_ok=True); (o / 'pd/enhanced.look/settings.json').write_text(json.dumps({'look': 'remastered', 'quality': s.look})); (o / 's.cfg').write_text((pathlib.Path(__file__).resolve().parents[1] / f'pc/defaults/{s.look}.cfg').read_text())
             e.update({'ROOD_RENDERER': 'vulkan', 'ROOD_SETTINGS': str(o / 's.cfg'), 'ROOD_PLUGIN_DATA': str(o / 'pd'), 'ROOD_LIGHTING_PRESET': None, 'ROOD_BUTTON_PROMPTS': 'xbox', 'ROOD_GI': None, 'SDL_VIDEO_DRIVER': os.environ.get('VIDEO', 'offscreen') or None}); kw.setdefault('window', '640x400'); kw.setdefault('wait', 170)
         if snapshot: e['ROOD_SNAPSHOT'] = str(snapshot)
+        SH = os.environ.get('SHADERS')                                      # (SHADERS=folder: shaders to try without a build, as VS_SHADERS in scene_more_pc.py)
+        if SH: e['ROOD_SHADERS'] = str(pathlib.Path(SH).resolve())
         s.g = P.start(name, port=port, fast=True, env=e, **kw); s.g.sock.settimeout(60); s.states = HERE / 'states'; s.states.mkdir(exist_ok=True, parents=True); s.logf = open(HERE / f'{name}.log', 'a'); s.name = name; s.bad = {}; s.closed = set(); s.room = None; s.t = time.time(); s.rooms = []; s.helped = []
         if not snapshot: s.g.wait_title(timeout=170)
         s.g.pause()
+        if SH: [os.utime(f) for f in pathlib.Path(SH).iterdir()]; time.sleep(10); s.g.run(4); print([l[:160] for l in P.log_tail(s.g, 9000).splitlines() if 'hader' in l][-3:])
         if snapshot and not raw: s.scripts_back()
         if s.god: s.godmode(); s.help('God mode on (the option of the game, testing)')
         run = s.g.run
         if s.pics: s.picdir = HERE / f'pics_{name}'; s.picdir.mkdir(exist_ok=True)
-        def counted(n): r = run(n); s.ticks += n; s.peek(); return r
+        fine = list(map(int, os.environ['FINE'].split(','))) if os.environ.get('FINE') else None       # (FINE=STEP,FROM,TO: between these vsyncs of the run a picture every STEP; the presses stay the same)
+        def counted(n):
+            if fine and s.ticks + n > fine[1] and s.ticks < fine[2]:
+                while n > 0: m = min(n, fine[0]); r = run(m); s.ticks += m; n -= m; s.shown = -999; s.peek()
+                return r
+            r = run(n); s.ticks += n; s.peek(); return r
         s.g.run = counted
     def godmode(s): s.g.write(NM['pc_enh_god'], struct.pack('<i', 1))
     def room_left(s):
@@ -527,8 +535,9 @@ class Play:
             s.g.run(6)
         s.g.run(30); return 'open'
     # ---- the end of the game
-    def finale(s, secs=600):
+    def finale(s, secs=None):
         """From the last fight to the title screen: the last form, the epilogue, the staff roll. True when the title is back."""
+        secs = secs or (2400 if s.look else 600)                  # (with the picture on everything takes about four times as long)
         t0 = time.time(); old = None; seen = len(P.log_tail(s.g, 40000000)); title = False
         while time.time() - t0 < secs:
             q = s.st(); w = (q['zone'], q['room'], s.step())
@@ -556,6 +565,10 @@ class Play:
             q = s.st(); p = q['player']; near = [e for e in q['actors'] if e['slot'] in main]
             if not near or not p: s.g.run(20); continue
             if n % 4 == 0: s.strong()
+            if getattr(s, 'weaken', 0) and n % 4 == 0:                          # (rooms are looked at here, not fights won: a foe that shrugs off the weapon held a run up for ten minutes)
+                for i in main:
+                    x = s.u(s.u(NM['vs_battle_actors'] + 8 * i, 8) + 64, 8)
+                    if x and s.i(x + 24, 2) > 10: s.g.write(x + 24, struct.pack("<h", 10)); s.help("foe", i, "left with 10 HP") if not n else None
             e = min(near, key=lambda e: math.hypot(e['x'] - p['x'], e['z'] - p['z']) + 400 * miss.get(e['slot'], 0)); d = math.hypot(e['x'] - p['x'], e['z'] - p['z'])
             still = still + 1 if was and abs(was[0] - p['x']) + abs(was[1] - p['z']) < 4 else 0; was = (p['x'], p['z'])
             if d > reach and not (still > 3 and d < 900 and far):
@@ -570,7 +583,7 @@ class Play:
             if g.get(e['slot'], 0) >= f[e['slot']]:
                 miss[e['slot']] = miss.get(e['slot'], 0) + 1; s.steer(e['x'] - p['x'], e['z'] - p['z'], 10)
                 if miss[e['slot']] % 5 == 0: s.say('no hit', miss[e['slot']], 'foe', e['slot'], 'distance', round(d), 'heights', e['y'], p['y'])
-                if sum(miss.values()) > 24: return False
+                if sum(miss.values()) > (7 if getattr(s, "weaken", 0) else 24): return False
             else: miss[e['slot']] = 0; idle = 0
             continue
             idle = 0; s.pulse('circle', 30); s.pulse('circle', 80)

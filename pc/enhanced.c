@@ -105,3 +105,40 @@ float remainderf(float x, float y) /* (remainder is new too: the processor's own
 }
 float sqrtf(float x) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x))); }
 #endif
+
+/* ---- the title screen says how to open the menu, and the game can be left from there (user's rule of 30 December 2026). Drawn by savestate_notice.cpp, below the copyright. */
+#include <time.h>
+extern int pc_quit_ask(int to) __attribute__((weak));                             /* quit_options.c; 2: to the desktop */
+extern void pc_enh_button_word(int button, char* out, int size) __attribute__((weak)); /* boot_gamepad.c: its name on what the player holds */
+extern int pc_game_phase __attribute__((weak)), pc_title_input_ready __attribute__((weak)); /* boot_runtime.c: 1 the title; its menu takes input */
+extern int vs_main_buttonsState __attribute__((weak));
+static double title_held; /* since when Select is held; -1: done */
+static double title_clock(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + t.tv_nsec * 1e-9;
+}
+/* The two lines, while the title menu is up; 0: none. */
+int pc_enh_title_hint(char* menu, char* leave, int size)
+{
+    char y[32] = "Triangle", back[32] = "Select";
+    if (!&pc_game_phase || pc_game_phase != 1 || !&pc_title_input_ready || !pc_title_input_ready || !&vs_main_buttonsState) {
+        title_held = 0;
+        return 0;
+    }
+    /* (looked at here, with every picture shown: the title draws its menu only when something in it moves) */
+    if (!(vs_main_buttonsState & 0x100)) /* Select */
+        title_held = 0;
+    else if (!title_held)
+        title_held = title_clock();
+    else if (title_held > 0 && title_clock() - title_held > 1.2 && pc_quit_ask) {
+        title_held = -1;
+        pc_quit_ask(2);
+    }
+    if (pc_enh_button_word)
+        pc_enh_button_word(4, y, sizeof y), pc_enh_button_word(8, back, sizeof back);
+    snprintf(menu, (size_t)size, "In the game, %s opens the menu. Settings and Quit are there under System.", y);
+    snprintf(leave, (size_t)size, title_held > 0 ? "Keep holding %s to exit the game ..." : "Hold %s here to exit the game", back);
+    return 1;
+}

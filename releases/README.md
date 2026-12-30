@@ -37,5 +37,7 @@ Memory card saves from the original disc work. Keep the same file name for every
 
 ## How it was made
 
+**AI disclosure:** what this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
+
 The code this project adds was built with Claude, from Anthropic, under the maintainer's supervision. The code this project adds may be used by asking for permission and quoting the source.
 The patch is built on [rood-reverse](https://github.com/ser-pounce/rood-reverse), a decompilation of the game made by other people (CC0).

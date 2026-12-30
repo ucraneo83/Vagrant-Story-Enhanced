@@ -1,8 +1,8 @@
 """The arrow to a foe out of sight belongs at the edge of the picture as it is, in wide screen too (documentation/43). The camera goes round Ashley and a foe near him, who carries the marker the game gives a foe
-that acts (kind 4: an icon while he can be seen, else the arrow at the edge); read is what the game decided to draw. usage (WSL): pc_wide.py CARD PORT 4:3|16:9"""
+that acts (kind 4: an icon while he can be seen, else the arrow at the edge); read is what the game decided to draw. usage (WSL): pc_wide.py CARD PORT 4:3|16:10|16:9"""
 import sys, struct, pathlib, time, math; sys.path.insert(0, str(pathlib.Path(__file__).parent)); import pc_game as P
-A = sys.argv[3]; g = P.start(f'wide{A[0]}', card=sys.argv[1], port=int(sys.argv[2]), fast=True, env={'ROOD_SCALE': '1', 'ROOD_RENDERER': 'null', 'ROOD_WIDESCREEN': A}); g.sock.settimeout(60); bad = 0
-NM = {l.split()[2]: int(l.split()[0], 16) for l in open(P.NM) if len(l.split()) == 3}; lo, hi = (0, 320) if A == '4:3' else (-54, 374)
+A = sys.argv[3]; g = P.start(f"wide{A.replace(':', 'x')}", card=sys.argv[1], port=int(sys.argv[2]), fast=True, env={'ROOD_SCALE': '1', 'ROOD_RENDERER': 'null', 'ROOD_WIDESCREEN': A}); g.sock.settimeout(60); bad = 0
+NM = {l.split()[2]: int(l.split()[0], 16) for l in open(P.NM) if len(l.split()) == 3}; lo, hi = {'4:3': (0, 320), '16:10': (-33, 353), '16:9': (-54, 374)}[A]
 def check(what, ok): global bad; bad += not ok; print(what, 'ok' if ok else 'WRONG', flush=True)
 try:
     g.wait_title(timeout=100); g.pause(); g.press('start', vsyncs=4, settle=90)

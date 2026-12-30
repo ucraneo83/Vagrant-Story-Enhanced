@@ -67,6 +67,7 @@ The game runs without a window and without sound; save states made and loaded on
 | w7 | 48/22 - 30/4, story step 74, 47 rooms | 354 | nothing wrong (three odd things compared, below); key 460 given |
 | w8 | 30/4 - 23/1, story step 75, 22 rooms, the bosses of 31/0, 22/4, 22/0, 22/6, 24/0 and 24/11 | 114 | nothing wrong |
 | w9, w10 | 23/1 - 24/13, story step 75, the fights in 24/1 and 24/4, keys 476 and 477 fetched | 42 | nothing wrong |
+| w11 | 24/13 - the staff roll: the boss of 24/15 (key 478 won there), 25/1, both last fights, the ending | 201 | **one fault: the tower is missing in the last boss's special attack** (46) |
 
 Looked odd and is right: a black torch holder in 5/0 and 7/0 (as black on the PlayStation: refm2/005-00-chain, picture 6240); a white dash is a speech bubble
 opening (**corrected 30 December: the balloons over foes were not right, their dots and "!" were missing: 45**); foes bright red for a moment (the original's `vs_effects_tintActionActorRed`, when a foe starts an action); a barred window seen from its side in 17/0.
@@ -89,3 +90,31 @@ in both):
 - 49/10, 53/4 and others, Ashley in a doorway hidden behind a black block (w7, 0041, 0079): compared in 53/2, which has no foes, from 6 spots beside its doorways and four
   straight sides (`DOORS=1 YAWS=0,1024,2048,3072 spots_pc.py`): the PlayStation hides him behind the same black block from the same sides. No fault.
 - "MISS" half high (w7, 0225): the label as it pops up, not hidden by the beam.
+- 27/0 and 70/0, speech bubbles without letters (w11, 0085, 0107): they open empty and the letters follow, on the PlayStation too.
+- 66/0, black specks at the left edge as the sunrise fades in (w11, 0158): dark places of the painting that comes in, the same picture by picture on the PlayStation. In our wide
+  picture the painting fills the screen, so a strip of it is cut off above and below: the feet and the shadow of the two figures are not seen. Left as it is.
+- 27/1, the hard-edged white beam of the last boss (w11, 0127, 0137): the same on the PlayStation. The tower in front of it is not: 46.
+
+w11 ended in the staff roll, at a time limit of the script (600 s, too short with the picture on; now 2400), not at the title screen; both runs without picture reached it on this build.
+
+## Optional rooms with pictures (30 December, Windows, build 18; first part)
+
+`play_story.py r1/r2/r3 STATE SECONDS explore` with `LOOK=handheld PICS=600`; the story flags of step 75 were taken from the end of w10 (build 17) into a new game of build 18, since save states belong to one build. 208 rooms had been seen in the
+story's pictures; after this part about 233 of 364. Three helps are new, all written in the log: foes begin with 40 HP (one was immune to the first sword and held the run up for ten minutes), and where the script does not find the way
+through a door that is open to a player he is set down behind it (24/2, a lift). Looked at: 334 pictures.
+
+| seen | on the PlayStation | verdict |
+|---|---|---|
+| 28/15, a foe plain bright red | the same while he comes out (`scene_ghost.lua`, frames 598, 748) | right |
+| 52/0 to 52/7, rooms nearly black | as dark or darker | right |
+| 48/21, 48/12, grey scribble in the flame of "Degenerate" | Ashley's body flashes white and keeps its dark dots (frame 983) | right |
+| 32/3, "STR-up" crossed out | the game's own sign: the effect is over | right |
+| 24/9, a killed skeleton plain **white** for one picture | blue, then black, never white (every single picture filmed) | **a fault**, fixed for build 19: 47 |
+| 48/12 and 32/7, a black pillar in front | 32/7: the same black block with the same edge, half over Ashley; 48/12 is of the same kind | right |
+| 52/2, floor flat grey for a moment under "Lightning Bolt" | not filmed yet | to compare |
+
+**Second part** (30 December, the first program of build 19, areas 55, 28, 32, 35, 37 and 51): 281 of 364 rooms seen, 216 more pictures looked at, no new fault. About 50 rooms can still be reached (40, 48, 49, 50, 53, 54 and a few single ones); the other 30 need a
+finished game. In 51 the game's own countdown ran out once and set Ashley back to its start, as it should. 55/4, a wall over Ashley at a doorway: compared from 4 spots and four sides, the same on the PlayStation.
+
+**Edges and camera movement in every shape** (`tests/pc_edges.py`, rooms 32/3 and 48/13, the camera turning, every picture of the same game moment as 4:3, 16:10 and 16:9): the narrower picture is the middle of the wider one, no empty strips, even
+steps. Looked at as well.

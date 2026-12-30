@@ -32,7 +32,6 @@ quality = 'balanced' if win else 'handheld'; first = D / 'pc/first'; shutil.rmtr
 (data / 'settings.json').write_text(json.dumps({'look': 'remastered', 'quality': quality}, indent=2) + '\n')
 if win:
     (D / 'play.bat').write_bytes(b'\r\n'.join(x.encode() for x in ('@echo off', 'rem Vagrant Story Enhanced for Windows. The log goes to rood.log. F1 or Escape opens the editor.', 'cd /d "%~dp0"',
-        'if not exist disks\\SLUS-01040.bin (', '    echo Put your own disc image here first: disks\\SLUS-01040.bin', '    pause', '    exit /b 1', ')',
         'if not defined ROOD_RENDERER set ROOD_RENDERER=vulkan', 'if not defined ROOD_SETTINGS set ROOD_SETTINGS=pc/user/settings.cfg', 'if not exist pc\\build\\boot mkdir pc\\build\\boot', 'if not exist pc\\user\\settings.cfg xcopy /e /i /q /y pc\\first pc\\user > nul', 'if not exist pc\\user\\.textures_12 (findstr /c:"remastered" pc\\user\\plugin_data\\enhanced.look\\settings.json > nul 2> nul && (echo smooth_textures 2)>> pc\\user\\settings.cfg)', 'if not exist pc\\user\\.textures_12 type nul > pc\\user\\.textures_12', 'if not exist pc\\user\\.glows_13 (echo enh_soft_light 0)>> pc\\user\\settings.cfg', 'if not exist pc\\user\\.glows_13 type nul > pc\\user\\.glows_13', '.\\rood.exe --window %* 2> rood.log',
         'if errorlevel 1 (', '    echo The game stopped with an error; the end of rood.log:', '    powershell -NoProfile -Command "Get-Content rood.log -Tail 25"', '    pause', ')', '')))
 else:
@@ -40,10 +39,6 @@ else:
     sh = D / 'play.sh'; sh.write_text('''#!/usr/bin/env bash
 # Vagrant Story Enhanced for Linux and Steam Deck. The log goes to rood.log.
 cd "$(dirname "$(readlink -f "$0")")" || exit 1
-if [ ! -f disks/SLUS-01040.bin ]; then
-    text="Put your own disc image here first: $PWD/disks/SLUS-01040.bin"
-    echo "$text"; command -v kdialog > /dev/null && kdialog --sorry "$text"; exit 1
-fi
 mkdir -p pc/build/boot pc/user
 [ -f pc/user/settings.cfg ] || cp -r pc/first/. pc/user/
 # settings of the first Steam Deck version: its menus did not fit the screen's height, its full screen did not always fill the screen

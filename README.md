@@ -30,8 +30,8 @@ The scripts were written for one computer and have not been tried on another. [P
 
 ## What was tested
 - The patch: proofs on the game's own machine code (`tests/run_proofs.sh`) and scripted play in PCSX-Redux. See [releases/TESTING.md](releases/TESTING.md).
-- The PC version, build 18: 20 automatic tests, and before and after pictures of what changed. With build 17 scripts played the main story from New Game to the credits, with God mode on and with help
-  where they could not pass a jump or a puzzle, and entered 333 of 364 optional rooms ([document 41](documentation/41_playthroughs_build_17.md)); the pictures of most of the story were looked at. A second game and
+- The PC version, build 19: 24 automatic tests, and before and after pictures of what changed. With build 17 scripts played the main story from New Game to the credits, with God mode on and with help
+  where they could not pass a jump or a puzzle, and entered 333 of 364 optional rooms ([document 41](documentation/41_playthroughs_build_17.md)); the pictures of the story and of 281 rooms were looked at. A second game and
   normal difficulty have not been played through.
 
 `documentation/` has one page per change with measurements, limits and what was not tested. **Some pages and tests give away the story.**

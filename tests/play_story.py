@@ -61,7 +61,7 @@ def scenes():
     if s.busy() or not s.pos(): s.advance(); return True
 def clear():
     """All foes that can be reached."""
-    for _ in range(4):
+    for _ in range(2 if getattr(s, "weaken", 0) else 4):
         r = s.fight()
         if r is True: return True
         if r == 'scene': scenes(); return False
@@ -230,13 +230,19 @@ def explore():
         while prev[w[-1]]: w.append(prev[w[-1]])
         r = through(k, w[-2])
         if r != 'room': off[k, w[-2]] = off.get((k, w[-2]), 0) + 1; s.say('no way yet', k, '->', w[-2], r)
+        if off.get((k, w[-2]), 0) >= 1 and s.where() == k and L.os.environ.get('JUMP', '1') != '0':     # the door is open for a player, this script does not get there: set down in the room behind it
+            z_, r_ = map(int, w[-2].split('/')); s.help('jumped into the next room', k, '->', w[-2]); s.g.call('room_goto', zone=z_, room=r_, enemies=True, scripts=True)
+            for _ in range(300):
+                s.g.run(4)
+                if s.where() == w[-2]: off.pop((k, w[-2])); break
+            s.g.run(60)
     left = [k for k in real if k not in seen]; s.say('EXPLORED', len(seen) - n0, 'new,', len(seen), 'of', len(real), 'left', len(left)); why = {}
     for k in seen:
         for d in s.doors(k) if k in L.GRAPH else []:
             if d['to'] in left: why.setdefault(closed(k, d, off) or 'open', set()).add(f"{k}->{d['to']}")
     for x in sorted(why): s.say('   ', x, sorted(why[x])[:12])
 try:
-    if EXPLORE: cap = 99; s.strong(True); explore(); raise SystemExit('explored')
+    if EXPLORE: cap = 99; s.weaken = 1; s.strong(True); explore(); raise SystemExit('explored')
     if not snap: s.g.press('start', vsyncs=4, settle=60); s.advance(limit=60000, quiet=150)
     while s.step() == 0 and s.where() != '9/0':          # the prologue: a fight, scenes
         scenes(); s.here(); clear(); s.g.run(60); scenes()

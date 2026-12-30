@@ -3,9 +3,13 @@ VAGRANT STORY ENHANCED - PC version (Windows and Steam Deck)
 WARNING: this game has lightning, spells and films that flash. If flashing light can harm you or someone watching, do not play it without
 asking a doctor. System > Accessibility > Reduced flashing softens the flashes, but it is no medical protection.
 
-You need your own disc: Vagrant Story (USA), SLUS-01040, as one .bin file, unpatched.
-SHA1 38c63db6c49a06b91d87cd5a4e31b1ec68fe212c
-Copy it into this folder as   disks/SLUS-01040.bin
+You need your own disc: Vagrant Story (USA), SLUS-01040, unpatched (750,643,152 bytes, CRC32 EB695A2E,
+SHA1 38c63db6c49a06b91d87cd5a4e31b1ec68fe212c). Copy it into the folder   disks   of this folder:
+  - as one .bin file under any name, or
+  - inside a zip, or in numbered parts (.001, .002 ...), each in a zip or loose: copy all of them, nothing needs to be unpacked by hand.
+The game finds the right file by its checksum. A zip is unpacked once, at the first start (751 MB of room needed); after that the zip is no
+longer needed. A disc that already lies there as disks/SLUS-01040.bin is used as before. Without a disc a screen says what is missing; you
+can copy the disc in while it is open.
 
 START
   Windows      unpack the .tar.gz (Windows 11: right-click > Extract all; Windows 10: 7-Zip, or in a command prompt
@@ -14,7 +18,7 @@ START
                Browse > play.sh. If it does not start: right-click play.sh > Properties > Permissions > Is executable. Then play it
                from Gaming Mode. Controller layout: "Gamepad with Joystick Trackpad" or any gamepad template.
   The first start prepares the graphics card and takes longer.
-  Quit: menu (Y) > System > Quit to desktop. Window or full screen: System > Picture.
+  Quit: menu (Y) > System > Quit to desktop, or hold Back (View) on the title screen. Window or full screen: System > Picture.
 
 YOUR PLAYSTATION SAVES
   Copy a memory card file (.mcd, .mcr) to   pc/save/card1.mcd   before the first start. Its saves are imported once; the file stays as it is.
@@ -57,6 +61,14 @@ HOW FAR IT IS TESTED
   this folder.
 
 BUILDS
+  19 (30 December 2026) Rings, clouds and other surfaces of spells and special attacks are placed among the walls as on the PlayStation: before, they
+                        were drawn over the whole room. The last boss's strongest attack shows the tower again.
+                        A foe that dies no longer flashes white for an instant.
+                        The disc may lie in the folder disks as it is, under any name, inside a zip or in numbered parts (see the top of this file).
+                        The title screen says which button opens the menu in the game; holding Back (View) there exits the game.
+                        One push of the left stick moves one line in every menu, also when the stick trembles.
+                        Save states of build 18 do not load in this build; the game's own saves do.
+                        CRC32 of the program: Steam Deck (rood) 00DDA2F7, Windows (rood.exe) 5DE4AC30
   18 (30 December 2026) The balloons over foes show their signs again, as on the PlayStation: one to three dots, then "!" just before an attack.
                         In the wide picture, foes near the left and right edge now show their damage numbers, status words and LOCKED,
                         the arrow to a foe out of sight stands at the edge, and rain falls there too.
@@ -134,6 +146,8 @@ BUILDS
                         Menu: smaller on the Deck, no cut headings, the gauges leave at once. Starts in full screen on the Deck.
   1 (24 December 2026)  first version
 
+AI DISCLOSURE
+What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
 The code this project adds was built with Claude, from Anthropic, under the maintainer's supervision. The code this project adds may be used by asking for permission and quoting the source.
 rood-reverse, rood-boi and the other third-party parts are other people's work and keep their own licenses and credits.
 
