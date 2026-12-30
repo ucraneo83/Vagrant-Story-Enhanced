@@ -5,6 +5,10 @@ A balance and quality-of-life patch for *Vagrant Story* (PlayStation, USA, SLUS-
 **You need your own disc.** This repository contains no game data: no disc, no BIOS, no pictures, no built PC version. It is a fan project and is not
 connected with or approved by Square Enix. *Vagrant Story* and everything in it belongs to its owners.
 
+## AI disclosure
+
+What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
+
 ## The PlayStation patch
 Build 0.14, for a real console, a phone or an emulator: **[releases/README.md](releases/README.md)** lists every change and says how to apply it.
 
