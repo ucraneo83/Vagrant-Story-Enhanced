@@ -40,7 +40,7 @@ static uint32_t DISC_CRC;
 
 /* What the player sees while it works (enh_disc_window.inc, in boot_window.c): `part` 0 to 1; returns 0 when he closed the window. */
 extern int pc_enh_disc_progress(const char* what, double part) __attribute__((weak));
-extern int pc_enh_disc_message(const char* text) __attribute__((weak)); /* shows it until the player closes it (0) or the files have changed (1) */
+extern int pc_enh_disc_message(const char* text) __attribute__((weak)); /* the start screen: 0 exit, 1 look again, 2 play */
 extern void pc_enh_disc_close(void) __attribute__((weak));
 #ifdef ENH_DISC_TEST
 static int pc_setenv(const char* name, const char* value) { return printf("%s=%s\n", name, value), 0; }
@@ -550,6 +550,22 @@ unsigned long long pc_enh_disc_stamp(void)
     return sum;
 }
 
+char pc_enh_disc_chosen[1024]; /* the file the player chose on the start screen (enh_disc_window.inc) */
+/* The folder of `path` too: a chosen file lies there, with its other parts; or the disc found last time (a loose disc stays where it is). */
+static void look_beside(const char* path)
+{
+    char folder[1024];
+    size_t n = strlen(path);
+    while (n && path[n - 1] != '/' && path[n - 1] != '\\')
+        n--;
+    if (n < 2 || n >= sizeof folder)
+        return;
+    if (path[n - 2] == ':')
+        n++; /* (C:\) */
+    memcpy(folder, path, n - 1), folder[n - 1] = 0;
+    if (strcmp(folder, "disks") && strcmp(folder, "."))
+        look_in_folder(folder);
+}
 /* One look. 1: there is a disc to read. 0: none, `text` says why; -1: the player stopped it. */
 static int look(char* text, size_t room)
 {
@@ -558,9 +574,9 @@ static int look(char* text, size_t room)
     if ((named && *named) || readable(DISC_FILE) || (assets && !strcmp(assets, "files")))
         return 1;
 #ifdef _WIN32
-    _mkdir("disks");
+    _mkdir("disks"), _mkdir("pc"), _mkdir("pc/user"); /* (pc/user: at the very first start it is not there yet) */
 #else
-    mkdir("disks", 0755);
+    mkdir("disks", 0755), mkdir("pc", 0755), mkdir("pc/user", 0755);
 #endif
     remove(DISC_FILE ".part"); /* (an unpacking that was cut off) */
     *odd = 0;
@@ -568,6 +584,18 @@ static int look(char* text, size_t room)
         return 0;
     look_in_folder("disks");
     look_in_folder(".");
+    if (*pc_enh_disc_chosen)
+        look_beside(pc_enh_disc_chosen);
+    else {
+        char last[NAME * 2] = "";
+        FILE* f = fopen(NOTE_FILE, "r");
+        if (f && !fgets(last, sizeof last, f))
+            last[0] = 0;
+        if (f)
+            fclose(f);
+        last[strcspn(last, "|\r\n")] = 0;
+        look_beside(last);
+    }
     const char* fault = NULL;
     char tried[NAME] = "";
     int done = 0;
@@ -654,21 +682,43 @@ static int look(char* text, size_t room)
         snprintf(text, room, "The game's disc could not be used.\n\n%s:\n%s.", tried, fault);
     else
         snprintf(text, room,
-            "Your own disc is needed: Vagrant Story (USA), SLUS-01040.\n\nCopy it into the folder disks beside this program, as one .bin file or inside a zip.%s%s",
+            "Your own disc is needed: Vagrant Story (USA), SLUS-01040.\n\nChoose it here, as one .bin file or inside a zip, or copy it into the folder disks beside this program.%s%s",
             *odd ? "\n\nThis file is another one: " : "", odd);
     fprintf(stderr, "[disc] %s\n", text);
     return 0;
 }
-/* Before anything reads the disc. 1: there is one to read. 0: none, and the player knows why. */
+/* The box "Skip this screen next time": a file of its own, read before the settings are. 1 or 0: sets it; -1: only asks. Without a disc the screen comes all the same. */
+int pc_enh_start_skip(int set)
+{
+    static const char path[] = "pc/user/start.txt";
+    FILE* f;
+    int skip = 0;
+    if (set >= 0 && (f = fopen(path, "w")))
+        fprintf(f, "skip %d\n", set != 0), fclose(f);
+    if ((f = fopen(path, "r"))) {
+        if (fscanf(f, "skip %d", &skip) != 1)
+            skip = 0;
+        fclose(f);
+    }
+    return skip != 0;
+}
+/* Before anything reads the disc. 1: there is one to read, and the player wants to play. 0: none. -1: the player left. */
 int pc_enh_disc_ready(void)
 {
     char text[NAME * 4];
-    int found = look(text, sizeof text);
-    while (!found && pc_enh_disc_message && pc_enh_disc_message(text))
+    int found, answer = 1;
+    const char* tests = getenv("ROOD_RPC"); /* (a program that is played by a script goes on by itself) */
+    do {
         found = look(text, sizeof text);
+        if (found < 0 || !pc_enh_disc_message || (found && ((tests && *tests) || pc_enh_start_skip(-1))))
+            break;
+        answer = pc_enh_disc_message(found ? NULL : text);
+        if (!answer)
+            found = -1;
+    } while (answer == 1);
     if (pc_enh_disc_close)
         pc_enh_disc_close();
-    return found == 1;
+    return found;
 }
 
 #ifdef ENH_DISC_TEST
@@ -683,7 +733,9 @@ int main(int argc, char** argv) /* BYTES CRC(hex), in the folder to look at */
     if (argc != 3)
         return 2;
     DISC_BYTES = strtoull(argv[1], NULL, 10), DISC_CRC = (uint32_t)strtoul(argv[2], NULL, 16);
-    int ok = pc_enh_disc_ready();
+    if (getenv("CHOSEN"))
+        snprintf(pc_enh_disc_chosen, sizeof pc_enh_disc_chosen, "%s", getenv("CHOSEN"));
+    int ok = pc_enh_disc_ready() == 1;
     printf("%s\n", ok ? "READY" : "NONE");
     return !ok;
 }

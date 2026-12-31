@@ -50,7 +50,7 @@ Not measured: the cost on a real Steam Deck (a few small passes a picture), and 
 The base's own checks of the option pages (`ui_settings_probe`, `option_pages_probe`) had not linked since build 8, because Menu artwork was missing from their
 stand-ins. Repaired; both pass with the new layout.
 
-Finished program: 16 of 16 rule tests on the Steam Deck build; on Windows the list, the page and the switch in the menu (`tests/pc_uipics.py`), and the first scene above
+Finished program: 16 of 16 rule tests on the Steam Deck build; on Windows the list, the page and the switch in the menu (`tests/pc_uipics.py`, now `tests/pc_settings.py`), and the first scene above
 once more. Not played on a real Steam Deck yet.
 
 ## Flicker of the whole picture (calculated: `tests/flash_rule.py`)

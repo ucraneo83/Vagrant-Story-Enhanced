@@ -12,7 +12,7 @@ ORDER = ["lighting_preset", "gi_method", "haze", "ao", "view_aspect", "internal_
 def state(): return dict(x.split('=', 1) for x in lua(READ % ', '.join(f'"{k}"' for k in ORDER + [L + 'look', L + 'quality'])).split())
 def put(k, v): lua(f'rood.settings.set("{k}", {json.dumps(v)})'); g.run(6)
 try:
-    g.wait_title(timeout=170); g.pause(); print('plugins', [(p['id'], p.get('state')) for p in g.call('lua', action='plugins').get('plugins', []) if p.get('state') not in (None, 'disabled') and p['id'].startswith(('enhanced', 'rood.classic', 'rood.options', 'rood.hud'))]); start = state(); print('start', start)
+    g.wait_title(timeout=170); g.pause(); wrong = [l for l in P.log_tail(g, 99999).splitlines() if l.startswith('[lua]') and ' error: ' in l]; bad += len(wrong); print('plugins that fail:', wrong or 'none', 'WRONG' if wrong else ''); print('plugins', [(p['id'], p.get('state')) for p in g.call('lua', action='plugins').get('plugins', []) if p.get('state') not in (None, 'disabled') and p['id'].startswith(('enhanced', 'rood.classic', 'rood.options', 'rood.hud'))]); start = state(); print('start', start)
     seen = {}
     for look, q in (('original', None), ('remastered', 'low'), ('remastered', 'handheld'), ('remastered', 'balanced'), ('remastered', 'fine'), ('remastered', 'high'), ('original', None), ('remastered', 'balanced')):
         lua(f'return rood.settings.get("{L}look")')

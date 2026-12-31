@@ -1,5 +1,6 @@
 # rood-boi's own checks of the options pages and settings, built for Linux from the patched source (no game, no disc)
-set -e; R=~/vs/pc/rood-boi; O=$(mktemp -d); T=$(mktemp -d); git -C $R archive HEAD | tar x -C $T; python3 -I ${VSE:-$HOME/VagrantStoryEnhanced}/pc/apply.py $T > /dev/null; cd $T/pc
+mkdir -p ~/vs/tmp; export TMPDIR=~/vs/tmp # (/tmp is held in memory)
+set -e; R=~/vs/pc/rood-boi; O=$(mktemp -d); T=$(mktemp -d); trap "rm -rf $O $T" EXIT; git -C $R archive HEAD | tar x -C $T; python3 -I ${VSE:-$HOME/VagrantStoryEnhanced}/pc/apply.py $T > /dev/null; cd $T/pc
 F="-Isrc -Itests -Ithird_party/SDL3/include -O1 -Wall -Wextra"; C="src/ui/option_actions.c src/ui/option_style.c src/display_confirm.c src/cursor_autohide.c src/antialias.c src/camera_stick.c src/boot_controller.c"
 for c in $C; do gcc -std=gnu2x $F -c $c -o $O/$(basename $c .c).o & done; for c in src/ui/ui_settings.cpp src/ui/option_pages.cpp src/ui/ui_tint.cpp tests/ui_settings_stubs.cpp tests/ui_settings_probe.cpp tests/option_pages_probe.cpp; do g++ -std=c++17 $F -c $c -o $O/$(basename $c .cpp).o & done; wait
-cd $O; COMMON=$(ls *.o | grep -v _probe); for p in ui_settings_probe option_pages_probe; do g++ $p.o $COMMON -lm -o $p && (cd $T; $O/$p > $O/$p.log 2>&1 && echo "$p passed: $(tail -1 $O/$p.log)" || { echo "$p FAILED"; tail -8 $O/$p.log; }); done; rm -rf $O $T
+cd $O; COMMON=$(ls *.o | grep -v _probe); for p in ui_settings_probe option_pages_probe; do g++ $p.o $COMMON -lm -o $p && (cd $T; $O/$p > $O/$p.log 2>&1 && echo "$p passed: $(tail -1 $O/$p.log)" || { echo "$p FAILED"; tail -8 $O/$p.log; }); done; [ -n "$KEEP" ] && cp $O/*.log $T/pc/tests/ui_settings_probe.cpp $T/pc/tests/option_pages_probe.cpp ~/vs/pc/ ; rm -rf $O $T

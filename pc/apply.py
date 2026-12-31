@@ -1980,8 +1980,9 @@ sub('pc/src/boot_runtime.c', ("    pc_window_init(window, fast); /* loads the se
         extern int pc_enh_disc_ready(void);
         extern int pc_enh_disc_shown;
         pc_enh_disc_shown = window;
-        if (!pc_enh_disc_ready())
-            return 1;
+        const int disc = pc_enh_disc_ready();
+        if (disc != 1)
+            return disc == 0; /* (left by the player: no error) */
     }
     pc_window_init(window, fast); /* loads the settings (dev_overlay.cpp) */
 """))
@@ -2332,3 +2333,351 @@ sub('pc/tests/ui_settings_probe.cpp', ('pc_ui_settings_rows(G) == 22)', 'pc_ui_s
     ('find(I, "ui_container_split") == 1 && find(I, "list_page_step") == 2 && find(I, "ui_scale") == 4\n        && find(I, "ui_text_min") == 5)', 'find(I, "ui_container_split") == 2 && find(I, "list_page_step") == 3 && find(I, "ui_scale") == 5\n        && find(I, "ui_text_min") < 0 && pc_ui_settings_rows(pc_ui_settings_page_index("accessibility")) == 3\n        && value(pc_ui_settings_page_index("accessibility"), "enh_reduced_flash") == "Off"\n        && value(pc_ui_settings_page_index("accessibility"), "enh_god") == "Off")'),
     ('find(D, "present_rate") == 4)', 'find(D, "present_rate") == 2)'), ('fp == D && fr == 4)', 'fp == D && fr == 2)'), ('pc_ui_settings_pages() == 14)', 'pc_ui_settings_pages() == 16)'), ('t == 13 && ', 't == 15 && '), ('!std::strcmp(r.value, "Display")', '!std::strcmp(r.value, "Picture")'),
     ('    CHECK(std::strstr(buf, "\\"id\\":\\"view_aspect\\",', '    char wide[4096];\n    pc_ui_settings_json(WS, wide, sizeof wide);\n    CHECK(std::strstr(wide, "\\"id\\":\\"view_aspect\\",'))
+
+# ---- The settings in the standard rows all our projects share: Picture, Widescreen, Accessibility, Volume, Controls, Game options, Save states, Reset game, Resume, Quit game. The other pages stand inside
+# them: Look, Graphics, Interface in Picture; Bindings in Controls; Enhanced balance, Enhanced help, Plugins and the walls' pages in Game options. Page ids and setting keys stay.
+S_HELP = "Save and load the whole game at any moment, in ten slots."
+G_HELP = "God mode, our changes, quality-of-life options and the game's own."
+ORDER = ['display', 'graphics', 'interface', 'widescreen', 'accessibility', 'audio', 'controls', 'bindings', 'gameplay', 'enhanced', 'enhanced_help', 'walls_cut', 'walls_fade', 'see_player', 'walls_circle', 'savestates']
+A_NEW = "Less flashing, larger text."
+pages('pc/plugins/rood.options/main.lua', 'M.pages = {\n', '}\n\n-- The look of the pages',
+    [('display', """      "filter", "interpolate", "present_rate", "present_pacing", "window_mode", "display", "fullscreen_mode",
+      "vsync", "remember_window", "brightness", "renderer",
+""", """      "window_mode", "display", "fullscreen_mode", "remember_window", "vsync",
+      { page = "enhanced.look/look" }, { page = "graphics" }, { page = "interface" },
+      "brightness", "filter", "interpolate", "present_rate", "present_pacing", "renderer",
+"""),
+     ('graphics', '    rows = {\n', '    parent = "display",\n    rows = {\n'), ('interface', '    rows = {\n', '    parent = "display",\n    rows = {\n'),
+     ('enhanced', '    rows = {\n', '    parent = "gameplay",\n    rows = {\n'), ('enhanced_help', '    rows = {\n', '    parent = "gameplay",\n    rows = {\n'),
+     ('accessibility', A_HELP, A_NEW), ('accessibility', ', "enh_god"', ''),
+     ('controls', '    rows = {\n', '    rows = {\n      { page = "bindings" }, "analog_dead_zone", "enh_menu_ok",\n'), ('controls', '"analog_move", "analog_dead_zone", ', '"analog_move", '), ('controls', '      -- the classic screen reaches Bindings from here; the modern list shows it as an entry\n      { page = "bindings", where = "classic" },\n', ''),
+     ('gameplay', 'help = "Quality-of-life options and the game\'s own options."', f'help = "{G_HELP}"'),
+     ('gameplay', '    rows = {\n', '    rows = {\n      "enh_god", { page = "enhanced" }, { page = "enhanced_help" }, { page = "plugins" },\n'), ('gameplay', '      "save_states",\n', '      "enh_start_screen",\n'),
+     *(('gameplay', f'{{ page = "{k}", where = "classic" }}', f'{{ page = "{k}" }}') for k in ('walls_cut', 'walls_fade', 'see_player', 'walls_circle'))],
+    [f'  {{ id = "savestates", title = "Save states", help = "{S_HELP}",\n    rows = {{ "state_slot", "state_what", "state_save", "state_load", "save_states" }} }},\n'], ORDER)
+sub('pc/plugins/rood.options/main.lua', ('return { id = "plugins", title = "Plugins",', 'return { id = "plugins", parent = "gameplay", title = "Plugins",'))
+sub('pc/plugins/enhanced.look/main.lua', ('group = "system", before = "rood.options/display",', 'parent = "rood.options/display", before = "rood.options/graphics",'))
+pages('pc/src/ui/option_pages.cpp', 'const FallbackPage FALLBACK[] = {\n', '};\n\nvoid define_fallback()',
+    [(k, ', nullptr}', ', "rood.options/display"}') for k in ('graphics', 'interface')] + [(k, ', nullptr}', ', "rood.options/gameplay"}') for k in ('enhanced', 'enhanced_help')]
+    + [('accessibility', A_HELP, A_NEW), ('gameplay', "Quality-of-life options and the game's own options.", G_HELP)],
+    [f'    {{"rood.options/savestates", "Save states", "{S_HELP}", nullptr}},\n'], ORDER)
+sub('pc/src/ui/option_pages.cpp', ("""                // the classic Option screen reaches each Walls choice's page from Gameplay, after the Cutaway angle
+                if (!std::strcmp(r.id, "gameplay_walls_angle"))
+                    for (const char* page : {"rood.options/walls_cut", "rood.options/walls_fade", "rood.options/see_player",
+                             "rood.options/walls_circle"})
+                        rows.push_back({PC_OPT_LINK, page, nullptr, nullptr, PC_UI_WHERE_CLASSIC, 0});
+""", ''), ("""        // The classic Option screen reaches Bindings from Controls; the modern
+        // System list shows it as an entry of its own.
+        if (!std::strcmp(f.id, "rood.options/controls"))
+            rows.push_back({PC_OPT_LINK, "rood.options/bindings", nullptr, nullptr, PC_UI_WHERE_CLASSIC, 0});
+""", ''), ("""        std::vector<pc_option_row_def> rows;
+        for (int i = 0, n = pc_ui_settings_catalog_count(); i < n; i++) {
+""", """        std::vector<pc_option_row_def> rows;
+        for (const FallbackPage& inside : FALLBACK) // the pages inside it first
+            if (inside.parent && !std::strcmp(inside.parent, f.id))
+                rows.push_back({PC_OPT_LINK, inside.id, nullptr, nullptr, 0, 0});
+        for (int i = 0, n = pc_ui_settings_catalog_count(); i < n; i++) {
+"""))
+# words: the ones of the shared menu; nothing of the base's plans is shown
+sub('pc/src/ui/ui_settings.cpp', ('const char* const COMING = "Coming in this phase";', 'const char* const COMING = "Not available here";'), ('choice("window_mode", "Window", "Windowed,', 'choice("window_mode", "Display", "A window,'), ('base("display", "Display", "The screen the window', 'base("display", "Screen", "The screen the window'),
+    ('base("vsync", "Vertical sync",', 'base("vsync", "VSync",'), ('fslider("camera_stick_deadzone", "Dead zone",', 'fslider("camera_stick_deadzone", "Camera dead zone",'), ('islider("analog_dead_zone", "Analog dead zone",', 'islider("analog_dead_zone", "Stick dead zone",'),
+    ('"No text in the modern menus smaller than this share of the picture\'s height (0: as designed).",\n        &pc_ui_text_min, 0, 3, 0.1f, "%.1f%%")\n                    .nopeek()); // the menus\' text\n', '"No text in the game\'s menus smaller than this share of the picture\'s height. Off: as designed.",\n        &pc_ui_text_min, 0, 3, 0.1f, "%.1f%%")\n                    .nopeek()); // the menus\' text\n    ac.back().zero = "Off";\n'),
+    ('"Lightning, spells and films light up slowly and stay darker, instead of flashing. It helps against flashes, but is no medical protection."', '"Lightning, spells and films light up slowly instead of flashing. A help, not a medical protection."'),
+    ('{"south", "South"}, {"east", "East"}, {"west", "West"}, {"north", "North"}, {"back", "Back"},', '{"south", "A/Cross"}, {"east", "B/Circle"}, {"west", "X/Square"}, {"north", "Y/Triangle"}, {"back", "Select/Back"},'),
+    ('{"leftshoulder", "Left shoulder"}, {"rightshoulder", "Right shoulder"},', '{"leftshoulder", "L1/LB"}, {"rightshoulder", "R1/RB"},'), ('{"start", "Start"}, {"leftstick", "Left stick"}, {"rightstick", "Right stick"},', '{"start", "Start/Options"}, {"leftstick", "L3"}, {"rightstick", "R3"},'),
+    ('{"lefttrigger", "Left trigger"}, {"righttrigger", "Right trigger"},', '{"lefttrigger", "L2/LT"}, {"righttrigger", "R2/RT"},'))
+sub('pc/src/ui/ui_settings.cpp', ('    std::vector<Row>& b = homes[HOME_BINDINGS];\n', '''    for (const char* first : {"enh_menu_ok", "analog_dead_zone"}) // the shared menu's rows of Controls stand first
+        for (size_t i = 1; i < c.size(); ++i)
+            if (!std::strcmp(c[i].id, first))
+                std::rotate(c.begin(), c.begin() + (long)i, c.begin() + (long)i + 1);
+    std::vector<Row>& b = homes[HOME_BINDINGS];
+'''))
+# the rows of Save states; God mode moves to Game options
+SAVES = '''    {
+        Row r = base("enh_start_screen", "Start screen", "The screen with Play before the title, at every start. Without a disc it comes in any case.", PC_UI_SET_TOGGLE);
+        r.names = OFF_ON, r.count = 2, r.saved = false, r.no_preview = true;
+        r.get = [](const Row&) { return pc_enh_start_skip ? !pc_enh_start_skip(-1) : 1; };
+        r.set = [](const Row&, int i) { if (pc_enh_start_skip) pc_enh_start_skip(!i); };
+        p.push_back(r);
+    }
+    // Save states (Vagrant Story Enhanced; savestate_slots.c). Save and load close the panel first.
+    std::vector<Row>& sv = homes[HOME_SAVES];
+    static const char* const slots[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"};
+    static const Why no_states = [](const Row&) -> const char* {
+        return pc_savestate_menu && pc_snapshot_available && pc_snapshot_available() ? nullptr : "Not available here";
+    };
+    Row at = choice("state_slot", "Slot", "The slot that Save and Load use.", nullptr, slots, 10);
+    at.get = [](const Row&) { return pc_savestate_slot_get ? pc_savestate_slot_get() : 0; };
+    at.set = [](const Row&, int i) { if (pc_savestate_slot_set) pc_savestate_slot_set(i); };
+    at.saved = false;
+    sv.push_back(at.grey(no_states).nopeek());
+    Row what = base("state_what", "In this slot", "A state loads only in the build that made it. Your memory card saves are separate and stay.", PC_UI_SET_INFO);
+    what.info = [](const Row&, char* out, int size) { if (pc_savestate_slot_text) pc_savestate_slot_text(out, size); else *out = 0; };
+    sv.push_back(what);
+    sv.push_back(action("state_save", "Save now", "Saves the whole game to this slot. What was in it is replaced.",
+        [](const Row&) { if (pc_savestate_menu) pc_savestate_menu(1), pc_enh_menu_resume = 1; }).grey(no_states));
+    sv.push_back(action("state_load", "Load now", "Goes back to the moment in this slot. What you did since is lost.",
+        [](const Row&) { if (pc_savestate_menu) pc_savestate_menu(2), pc_enh_menu_resume = 1; }).grey([](const Row& r) -> const char* {
+            const char* no = no_states(r);
+            return no ? no : pc_savestate_slot_usable && !pc_savestate_slot_usable() ? "Nothing to load in this slot" : nullptr;
+        }));
+    sv.push_back(toggle("save_states", "Shortcuts",
+        "Save and load without the menu: F5 saves, F9 loads, F6 and F7 choose the slot. Other keys and buttons: Controls > Bindings.", &pc_save_states).nopeek());
+'''
+p = R / 'pc/src/ui/ui_settings.cpp'; t = p.read_text(encoding='utf-8'); assert t.count(GOD) == 1; t = t.replace(GOD, ''); p.write_text(t, encoding='utf-8', newline='\n')
+sub('pc/src/ui/ui_settings.cpp', ('extern int pc_enh_reduced_flash, pc_enh_god; /* enhanced.c */\n', '''extern int pc_enh_reduced_flash, pc_enh_god, pc_enh_menu_ok; /* enhanced.c */
+extern int pc_enh_start_skip(int) __attribute__((weak)); /* enh_disc.c */
+extern int pc_snapshot_available(void) __attribute__((weak));
+extern int pc_savestate_slot_get(void) __attribute__((weak)), pc_savestate_slot_usable(void) __attribute__((weak));
+extern void pc_savestate_slot_set(int) __attribute__((weak)), pc_savestate_slot_text(char*, int) __attribute__((weak)), pc_savestate_menu(int) __attribute__((weak)); /* savestate_slots.c */
+int pc_enh_menu_resume; /* a row asks for the panel to close (enh_panel.c) */
+'''),
+    ('HOME_WIDESCREEN, HOME_ACCESS, HOMES };', 'HOME_WIDESCREEN, HOME_ACCESS, HOME_SAVES, HOMES };'), ('"rood.options/widescreen", "rood.options/accessibility"};', '"rood.options/widescreen", "rood.options/accessibility", "rood.options/savestates"};'),
+    ('"Enhanced balance", "Enhanced help", "Widescreen", "Accessibility"};', '"Enhanced balance", "Enhanced help", "Widescreen", "Accessibility", "Save states"};'),
+    ('    c.push_back(toggle("qol_confirm_cross", "Cross confirms",\n        "Menus and dialogues confirm with Cross and cancel with Circle. Field actions keep their buttons.",', '''    {
+        static const char* const accepts[] = {"A/Cross", "B/Circle"};
+        c.push_back(choice("enh_menu_ok", "Menu accepts", "The button that accepts in these settings and on the disc screen; the other one goes back. The game's own menus: see Cross confirms.", &pc_enh_menu_ok, accepts, 2).nopeek());
+    }
+    c.push_back(toggle("qol_confirm_cross", "Cross confirms",
+        "The game's own menus and dialogues confirm with Cross and cancel with Circle. Field actions keep their buttons.",'''),
+    ('    std::vector<Row>& p = homes[HOME_GAMEPLAY];\n', '    std::vector<Row>& p = homes[HOME_GAMEPLAY];\n' + GOD.replace('    ac.push_back', '    p.push_back')),
+    ('''    p.push_back(toggle("save_states", "Save states",
+        "Save and load the whole game at any moment, as an emulator does (keys in Bindings: F5 saves, F9 loads, "
+        "F6 and F7 choose the slot). Separate from your memory card saves; a state loads only in the version of "
+        "the game that made it.",
+        &pc_save_states));
+''', SAVES), ('"Needs Game options > Save states on"', '"Needs Save states > Shortcuts on"'))
+sub('pc/src/savestate_slots.c', ('/* dev_rpc.c\'s poll, inside pc_tick at the vsync boundary. */\nvoid pc_savestate_poll(void)\n{\n', '''/* Vagrant Story Enhanced: the settings panel's page Save states. Its save and load wait until the panel is gone and the game has run on for a moment. */
+extern int pc_enh_panel_is_open(void); /* enh_panel.c */
+static int menu_request, menu_gone;
+static char slot_about[40];
+static int slot_state; /* 0 empty, 1 loads here, 2 another build */
+static double slot_looked = -1;
+static void slot_look(void)
+{
+    char path[64], why[160];
+    struct stat st;
+    if (slot_looked >= 0 && now_seconds() - slot_looked < 1)
+        return;
+    slot_looked = now_seconds();
+    slot_path(path, sizeof path);
+    slot_state = stat(path, &st) ? 0 : pc_snapshot_check(path, why, (int)sizeof why) ? 1 : 2;
+    snprintf(slot_about, sizeof slot_about, "%s", slot_state ? "Made by another build" : "Empty");
+    if (slot_state == 1) {
+        time_t t = st.st_mtime;
+        struct tm* tm = localtime(&t);
+        if (!tm || !strftime(slot_about, sizeof slot_about, "%Y-%m-%d %H:%M", tm))
+            snprintf(slot_about, sizeof slot_about, "A saved state");
+    }
+}
+int pc_savestate_slot_get(void) { return slot - 1; }
+void pc_savestate_slot_set(int i) { slot = i < 0 ? 1 : i >= SLOTS ? SLOTS : i + 1, slot_looked = -1; }
+int pc_savestate_slot_usable(void) { return slot_look(), slot_state == 1; }
+void pc_savestate_slot_text(char* out, int size) { slot_look(), snprintf(out, (size_t)size, "%s", slot_about); }
+void pc_savestate_menu(int what) { menu_request = what == 1 ? SAVE : LOAD, menu_gone = 0; }
+
+/* dev_rpc.c's poll, inside pc_tick at the vsync boundary. */
+void pc_savestate_poll(void)
+{
+    if (menu_request) {
+        menu_gone = pc_enh_panel_is_open() ? 0 : menu_gone + 1;
+        if (menu_gone > 3)
+            request = menu_request, menu_request = NONE, slot_looked = -1;
+    }
+'''))
+# the game's own menus have one entry for all of it: Settings opens the panel
+sub('pc/src/ui/ui_shell.cpp', ("""    {"quit_title", "Quit to title", "Back to the title screen, as a soft reset does (L1 + L2 + R1 + R2 + Select + Start).",
+        PC_QUIT_TITLE},
+    {"quit_desktop", "Quit to desktop", "Close the game. Settings are saved, as when the window is closed.",
+        PC_QUIT_DESKTOP},
+""", """    {"settings", "Settings", "Picture, sound, controls, game options, save states, quit game. At any time: hold Select + Start, or press Esc.", 0},
+"""), ('const QuitDef SYSTEM_QUIT[] = {', 'extern "C" void pc_enh_panel_open(void) __attribute__((weak)); // enh_panel.c (Vagrant Story Enhanced)\nconst QuitDef SYSTEM_QUIT[] = {'),
+    ('    return sys_games(g) + pc_ui_settings_pages() + SYSTEM_QUITS;', '    return sys_games(g) + SYSTEM_QUITS;'), ('    return sys_games(g) + pc_ui_settings_pages();', '    return sys_games(g);'),
+    ('    int games = sys_games(g);\n    return item >= games && item < games + pc_ui_settings_pages() ? item - games : -1;', '    (void)g, (void)item;\n    return -1; // (the pages are the panel\'s)'),
+    ('        if (pc_quit_ask)\n            pc_quit_ask(SYSTEM_QUIT[s.sys.item - sys_quit_first()].to);', '        if (pc_enh_panel_open)\n            pc_enh_panel_open();'), ('    int pages = pc_ui_settings_pages();\n    if (i < 0 || i >= games + pages + SYSTEM_QUITS)', '    int pages = 0;\n    if (i < 0 || i >= games + pages + SYSTEM_QUITS)'))
+sub('pc/src/ui/ui_system_draw.cpp', ('            if (n == 0 || n == v.games || n == v.quit_first)\n', '            if (n == 0)\n'), ('        if (i == 0 || i == v.games || i == v.quit_first) {\n', '        if (i == 0) {\n'),
+    ('i < v.games ? "Game" : i < v.quit_first ? "Settings" : "Exit", t.dim);', 'v.games ? "Game" : "Settings", t.dim);'),
+    ('bool quit = !std::strncmp(focus_id, "quit_", 5);  // asks first (quit_options.h)', 'bool quit = false, settings = !std::strcmp(focus_id, "settings"); // (the panel)'),
+    ('"Read here, or on the game\'s own screen" : "Opens the game\'s own screen",', '"Read here, or on the game\'s own screen" : settings ? "Opens over the game" : "Opens the game\'s own screen",'))
+sub('pc/src/ui/classic_options.c', ('#define QUIT_ENTRIES 2\n', '#define QUIT_ENTRIES 1 /* (Vagrant Story Enhanced: Settings, the panel) */\nextern void pc_enh_panel_open(void); /* enh_panel.c */\n'), ('{ "Quit to title", "Quit to desktop" };', '{ "Settings" };'),
+    ('{ "Back to the title screen, as a soft reset does.",\n    "Close the game. Settings are saved." };', '{ "Picture, sound, controls, game options, save states, quit game." };'), ('{ "quit_title", "quit_desktop" };', '{ "settings" };'),
+    ('n = pc_option_pages_children(-1, pages, PC_OPTIONS_ENTRIES - QUIT_ENTRIES), i;', 'n = 0, i;'), ('    int pages[PC_OPTIONS_ENTRIES], n = pc_option_pages_children(-1, pages, PC_OPTIONS_ENTRIES);\n', '    int pages[PC_OPTIONS_ENTRIES] = { 0 }, n = 0;\n'),
+    ('k = pc_option_pages_children(-1, pages, PC_OPTIONS_ENTRIES - QUIT_ENTRIES);', 'k = 0;'),
+    ('        S.quit = entry - n == 0 ? PC_QUIT_TITLE : PC_QUIT_DESKTOP;\n        S.confirm_focus = 1; /* NO */\n        S.info_key[0] = 0;\n        S.state = S_QUIT_WAIT;\n', '        pc_enh_panel_open(); /* (no rows of its own: the screen goes back to its list by itself) */\n'))
+# ---- the panel itself (enh_panel.c), over the held game: the shared rows, words, look and buttons
+for f in ('enh_panel.c', 'enh_panel.h'):
+    shutil.copy(H / f, R / 'pc/src' / f)
+sub('pc/src/dev_rpc.c', ('static int focus_holding(void) { return pc_window_focus_hold && pc_window_focus_hold(); }', 'extern int pc_enh_panel_is_open(void), pc_enh_panel_take_change(void); /* enh_panel.c: the settings hold the game as a lost focus does, wherever it is */\nstatic int focus_holding(void) { return (pc_window_focus_hold && pc_window_focus_hold()) || pc_enh_panel_is_open(); }'),
+    ('                if ((review || shaders) && pc_hw_redraw_present)', '                int setting = pc_enh_panel_take_change(); /* (what was changed shows behind the panel) */\n                if ((review || shaders || setting) && pc_hw_redraw_present)'))
+sub('pc/src/boot_window.c', ('    static const char title[] = "rood-boi | native title diagnostic | arrows, Enter, Z; F1 overlay, F2 editor";', '    static const char title[] = "Vagrant Story Enhanced";'),
+    ('unsigned pc_window_buttons(void)\n{\n', 'extern unsigned pc_enh_settings_buttons(unsigned); /* enhanced.c */\nstatic unsigned window_buttons(void);\nunsigned pc_window_buttons(void) { return pc_enh_settings_buttons(window_buttons()); } /* (its shortcut is taken out of what the game sees) */\nstatic unsigned window_buttons(void)\n{\n'),
+    ('        /* The photo mode\'s safety (photo.cpp): Escape gives a plugin\'s input capture or pause back. */\n', '        if (panel_event(&event)) /* the settings, or Escape that opens them */\n            continue;\n        /* The photo mode\'s safety (photo.cpp): Escape gives a plugin\'s input capture or pause back. */\n'),
+    ('void pc_window_poll_events(void)\n{\n', """/* Vagrant Story Enhanced: the settings panel (enh_panel.c): its keys, and the pad and its stick as one word with them. */
+#include "enh_panel.h"
+extern unsigned pc_enh_panel_pad(void); /* boot_gamepad.c */
+extern int pc_photo_holding(void) __attribute__((weak));
+static unsigned panel_keys, panel_taps; /* held now; pressed since the last look, let go again or not */
+static SDL_Keycode panel_key; /* the key that closed the panel, still held: its repeats are not the game's */
+static unsigned panel_keybit(SDL_Keycode key)
+{
+    return key == SDLK_UP ? PC_ENH_PANEL_UP : key == SDLK_DOWN ? PC_ENH_PANEL_DOWN : key == SDLK_LEFT ? PC_ENH_PANEL_LEFT : key == SDLK_RIGHT ? PC_ENH_PANEL_RIGHT
+        : key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE ? PC_ENH_PANEL_OK : key == SDLK_ESCAPE || key == SDLK_BACKSPACE ? PC_ENH_PANEL_BACK : 0;
+}
+static int panel_event(const SDL_Event* e)
+{
+    const int down = e->type == SDL_EVENT_KEY_DOWN;
+    if (!down && e->type != SDL_EVENT_KEY_UP)
+        return 0;
+    if (!down && e->key.key == panel_key)
+        panel_key = 0;
+    if (down && panel_key && e->key.key == panel_key)
+        return 1;
+    if (!down) {
+        panel_keys &= ~panel_keybit(e->key.key);
+        return 0; /* (the game hears every key let go) */
+    }
+    if (pc_enh_panel_is_open()) {
+        if (!e->key.repeat && panel_keybit(e->key.key))
+            panel_keys |= panel_keybit(e->key.key), panel_taps |= panel_keybit(e->key.key), panel_key = e->key.key;
+        return 1;
+    }
+    if (e->key.key != SDLK_ESCAPE || e->key.repeat || !focused || keybit(SDLK_ESCAPE) || (pc_photo_holding && pc_photo_holding()))
+        return 0; /* (Escape as one of the game's buttons stays that) */
+    panel_key = SDLK_ESCAPE;
+    pc_enh_panel_open();
+    return 1;
+}
+static void panel_tick(void)
+{
+    static int was;
+    const int open = pc_enh_panel_is_open();
+    if (open != was) { /* nothing held goes from one to the other */
+        buttons = camera_keys = travel_key = fast_forward_key = 0;
+        pad_swallow = ~0u;
+        panel_taps = 0;
+        if (!open)
+            panel_keys = 0;
+        was = open;
+    }
+    if (open)
+        pc_enh_panel_tick(focused ? panel_keys | panel_taps | pc_enh_panel_pad() : 0, (long long)SDL_GetTicks());
+    panel_taps = 0;
+}
+void pc_window_poll_events(void)
+{
+"""), ('void pc_window_tick(void)\n{\n    pc_window_poll_events();\n', 'void pc_window_tick(void)\n{\n    pc_window_poll_events();\n    panel_tick();\n'))
+sub('pc/src/boot_gamepad.c', ('    left_stick[0] = state.axes[SDL_GAMEPAD_AXIS_LEFTX] / 32767.0f;\n    left_stick[1]', """    { /* Vagrant Story Enhanced: Select + Start, or Select + the left stick's click, as they are on the pad: the settings (enhanced.c). The game sees none of them until all are let go. */
+        extern int pc_enh_chord_pad;
+        static int kept;
+        const int b = state.buttons[SDL_GAMEPAD_BUTTON_BACK], s = state.buttons[SDL_GAMEPAD_BUTTON_START], l = state.buttons[SDL_GAMEPAD_BUTTON_LEFT_STICK];
+        const int other = state.buttons[SDL_GAMEPAD_BUTTON_LEFT_SHOULDER] || state.buttons[SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER] || state.buttons[SDL_GAMEPAD_BUTTON_RIGHT_STICK]
+            || state.axes[SDL_GAMEPAD_AXIS_LEFT_TRIGGER] > PC_TRIGGER_PRESSED || state.axes[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER] > PC_TRIGGER_PRESSED;
+        pc_enh_chord_pad = b && (s || l) && !other;
+        kept = pc_enh_chord_pad || (kept && (b || s || l));
+        if (kept) {
+            mask &= ~(element_bits(SDL_GAMEPAD_BUTTON_BACK) | element_bits(SDL_GAMEPAD_BUTTON_START) | element_bits(SDL_GAMEPAD_BUTTON_LEFT_STICK));
+            travel = 0;
+            for (int i = 0; i < PC_BIND_SLOTS; i++)
+                if (chords[i].held && pc_bind_pad_mod[i] == SDL_GAMEPAD_BUTTON_BACK)
+                    chords[i].fired = 1; /* (no late tap of Select) */
+        }
+    }
+    left_stick[0] = state.axes[SDL_GAMEPAD_AXIS_LEFTX] / 32767.0f;
+    left_stick[1]"""),
+    ('    if (!pad) {\n        mask = 0;\n        travel = 0;\n', '    if (!pad) {\n        extern int pc_enh_chord_pad;\n        pc_enh_chord_pad = 0;\n        mask = 0;\n        travel = 0;\n'),
+    ("/* Vagrant Story Enhanced: what the button bound to the game's", """int pc_enh_pad_there(void) { return pad != NULL; }
+/* The settings panel's buttons as they are on the pad, however the game's are bound: the d-pad and the left stick, A/Cross, B/Circle. */
+#include "enh_panel.h"
+unsigned pc_enh_panel_pad(void)
+{
+    static unsigned stick;
+    if (!pad)
+        return stick = 0;
+    const int x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX), y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY);
+    const struct { unsigned bit; int way; } ways[4] = { { PC_ENH_PANEL_UP, -y }, { PC_ENH_PANEL_DOWN, y }, { PC_ENH_PANEL_LEFT, -x }, { PC_ENH_PANEL_RIGHT, x } };
+    unsigned now = 0;
+    for (int i = 0; i < 4; i++)
+        if (ways[i].way > (stick & ways[i].bit ? 9000 : 18000) && ways[i].way + 2000 >= (abs(x) > abs(y) ? abs(x) : abs(y)))
+            now |= ways[i].bit;
+    stick = now;
+    now |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP) ? PC_ENH_PANEL_UP : 0;
+    now |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) ? PC_ENH_PANEL_DOWN : 0;
+    now |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT) ? PC_ENH_PANEL_LEFT : 0;
+    now |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) ? PC_ENH_PANEL_RIGHT : 0;
+    now |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_SOUTH) ? PC_ENH_PANEL_SOUTH : 0;
+    now |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST) ? PC_ENH_PANEL_EAST : 0;
+    now |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_START) ? PC_ENH_PANEL_CLOSE : 0;
+    return now;
+}
+/* Vagrant Story Enhanced: what the button bound to the game's"""))
+sub('pc/src/savestate_notice.cpp', ("""extern "C" void pc_savestate_notice_draw(void)
+{
+""", """// The settings panel (enh_panel.c) over the darkened picture, its dots enlarged by a whole number.
+#include "enh_panel.h"
+#include "imgui_internal.h" // RegisterUserTexture, ImTextureDataQueueUpload
+extern "C" void pc_enh_panel_draw(void)
+{
+    static ImTextureData* tex;
+    static ImGuiContext* owner;
+    ImGuiContext* context = ImGui::GetCurrentContext();
+    if (!context || !pc_enh_panel_is_open())
+        return;
+    const ImVec2 size = ImGui::GetIO().DisplaySize;
+    int w, h, fresh;
+    const uint32_t* dots = pc_enh_panel_picture((int)size.x, (int)size.y, &w, &h, &fresh);
+    if (!tex || owner != context || tex->Width != w || tex->Height != h) {
+        if (tex && owner == context) {
+            ImGui::UnregisterUserTexture(tex);
+            tex->WantDestroyNextFrame = true;
+        }
+        tex = IM_NEW(ImTextureData)();
+        tex->Create(ImTextureFormat_RGBA32, w, h);
+        std::memcpy(tex->Pixels, dots, (size_t)w * h * 4);
+        ImGui::RegisterUserTexture(tex);
+        owner = context;
+    } else if (fresh) {
+        std::memcpy(tex->Pixels, dots, (size_t)w * h * 4);
+        ImTextureDataQueueUpload(tex, 0, 0, w, h);
+    }
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    const ImVec2 at((float)(((int)size.x - w) / 2), (float)(((int)size.y - h) / 2));
+    dl->AddRectFilled(ImVec2(0, 0), size, IM_COL32(0, 0, 0, 120));
+    dl->AddImage(tex->GetTexRef(), at, ImVec2(at.x + w, at.y + h));
+}
+extern "C" void pc_savestate_notice_draw(void)
+{
+"""))
+sub('pc/src/dev_overlay.cpp', ('extern "C" void pc_savestate_notice_draw(void);\n', 'extern "C" void pc_savestate_notice_draw(void);\nextern "C" void pc_enh_panel_draw(void);\n'),
+    ("    pc_hud_panels((float)dt, pc_gl_view[2], pc_gl_view[3]); /* plugins' panels (a photo mode's card): over everything but the editor's */\n", "    pc_hud_panels((float)dt, pc_gl_view[2], pc_gl_view[3]); /* plugins' panels (a photo mode's card): over everything but the editor's */\n    pc_enh_panel_draw(); /* the settings, over all of it */\n"))
+# ---- the base's own checks of the pages know this layout: links to the pages inside stand first, then the page's own rows
+new_top = ','.join('rood.options/' + k for k in ORDER if k in ('display', 'widescreen', 'accessibility', 'audio', 'controls', 'gameplay', 'savestates'))
+p = R / 'pc/tests/option_pages_probe.cpp'; t = p.read_text(encoding='utf-8')
+old_top = 'rood.options/display,rood.options/widescreen,rood.options/graphics,rood.options/accessibility,rood.options/interface,rood.options/audio,rood.options/controls,rood.options/gameplay,rood.options/enhanced,rood.options/enhanced_help'
+assert t.count(old_top) == 2 and t.count('pc_option_pages_count() == 15)') == 2 and t.count('pc_option_pages_count() == 16)') == 1
+t = t.replace(old_top, new_top).replace('pc_option_pages_count() == 16)', 'pc_option_pages_count() == 17)').replace('pc_option_pages_count() == 15)', 'pc_option_pages_count() == 16)').replace('pc_option_pages_info(15, &p)', 'pc_option_pages_info(16, &p)').replace('catalog_homes() == 15', 'catalog_homes() == 16').replace('catalog_home(15, &title)', 'catalog_home(16, &title)')
+p.write_text(t, encoding='utf-8', newline='\n')
+sub('pc/tests/option_pages_probe.cpp', ('    int children[4];\n', '    int children[8];\n'), ('hole == gameplay + 3);', 'hole == gameplay + 5);'),
+    ('pc_option_pages_children(gameplay, children, 4) == 4 && children[0] == cut && children[1] == fade\n        && children[2] == hole && children[3] == circle && cut == gameplay + 1);', 'pc_option_pages_children(gameplay, children, 8) == 6 && children[0] == pc_option_pages_index("rood.options/enhanced")\n        && children[1] == pc_option_pages_index("rood.options/enhanced_help") && children[2] == cut && children[3] == fade\n        && children[4] == hole && children[5] == circle && cut == gameplay + 3);'),
+    ('        int n = (int)want.size();\n', '        int inside[8], links = pc_option_pages_children(page, inside, 8); // the pages inside it, first\n        for (int i = 0; i < links; i++) {\n            pc_option_row got;\n            CHECK(pc_option_page_row(page, PC_UI_WHERE_MODERN, i, &got) && got.form == PC_OPT_LINK && got.link == inside[i] && got.row.enabled);\n        }\n        int n = (int)want.size();\n'),
+    ('pc_option_page_rows(page, PC_UI_WHERE_MODERN) != n)', 'pc_option_page_rows(page, PC_UI_WHERE_MODERN) != links + n)'), ('CHECK(pc_option_page_rows(page, PC_UI_WHERE_MODERN) == n && pc_ui_settings_rows(page) == n);', 'CHECK(pc_option_page_rows(page, PC_UI_WHERE_MODERN) == links + n && pc_ui_settings_rows(page) == links + n);'),
+    ('i < n && i < pc_option_page_rows(page, PC_UI_WHERE_MODERN); i++)', 'i < n && links + i < pc_option_page_rows(page, PC_UI_WHERE_MODERN); i++)'), ('CHECK(pc_option_page_row(page, PC_UI_WHERE_MODERN, i, &got));', 'CHECK(pc_option_page_row(page, PC_UI_WHERE_MODERN, links + i, &got));'),
+    ('CHECK(pc_ui_settings_row(page, i, &sys));', 'CHECK(pc_ui_settings_row(page, links + i, &sys));'), ('CHECK(pc_option_page_find_row(page, PC_UI_WHERE_MODERN, want_row.id) == i);', 'CHECK(pc_option_page_find_row(page, PC_UI_WHERE_MODERN, want_row.id) == links + i);'),
+    ('classic.back() == "rood.options/bindings");\n    CHECK(classic.size() == modern.size()); // vibration out, the link in\n    int last = pc_option_page_rows(controls, PC_UI_WHERE_CLASSIC) - 1;', 'classic.front() == "rood.options/bindings" && modern.front() == classic.front());\n    CHECK(classic.size() + 1 == modern.size()); // vibration out\n    int last = 0; // (the link)'),
+    ('r.row.where == PC_UI_WHERE_CLASSIC);', 'r.row.where == PC_UI_WHERE_ALL);'), ('PC_UI_WHERE_MODERN, "rood.options/bindings") == -1);', 'PC_UI_WHERE_MODERN, "rood.options/bindings") == last);'), ('PC_UI_WHERE_ALL) == (int)modern.size() + 1);', 'PC_UI_WHERE_ALL) == (int)modern.size());'))
+p = R / 'pc/tests/ui_settings_probe.cpp'; t = p.read_text(encoding='utf-8')
+a = t.index('    const char* titles[] = {"Picture",'); b = t.index('};', a); t = t[:a] + '    const char* titles[] = {"Picture", "Graphics", "Interface", "Widescreen", "Accessibility", "Volume", "Controls", "Bindings", "Game options", "Enhanced balance", "Enhanced help",\n        "Cut whole walls", "Fade whole walls", "Hole around Ashley", "See-through circle", "Save states"' + t[b:]
+t = t.replace('pc_ui_settings_pages() == 16)', 'pc_ui_settings_pages() == 17)').replace('pc_ui_settings_pages() == 15)', 'pc_ui_settings_pages() == 16)').replace('p < 15; p++', 'p < 16; p++').replace('page_title(15)', 'page_title(16)').replace('pc_ui_settings_rows(15)', 'pc_ui_settings_rows(16)').replace('t == 15 && ', 't == 16 && ')
+p.write_text(t, encoding='utf-8', newline='\n')
+SV = 'pc_ui_settings_page_index("savestates")'
+sub('pc/tests/ui_settings_probe.cpp', ('pc_ui_settings_rows(D) == 11)', 'pc_ui_settings_rows(D) == 13)'), ('pc_ui_settings_rows(D) == 10)', 'pc_ui_settings_rows(D) == 12)'), ('find(D, "present_rate") == 2)', 'find(D, "present_rate") == 4)'), ('fp == D && fr == 2)', 'fp == D && fr == 4)'),
+    ('pc_ui_settings_rows(pc_ui_settings_page_index("accessibility")) == 3', 'pc_ui_settings_rows(pc_ui_settings_page_index("accessibility")) == 2'), ('value(pc_ui_settings_page_index("accessibility"), "enh_god") == "Off")', 'value(P, "enh_god") == "Off")'),
+    ('pc_ui_settings_rows(C) == (game ? 31 : 30))', 'pc_ui_settings_rows(C) == (game ? 33 : 32))'), ('find(P, "save_states") >= 0 && value(P, "save_states") == "Off")', f'pc_ui_settings_rows({SV}) == 5 && value({SV}, "save_states") == "Off" && find(P, "save_states") < 0)'),
+    ('pc_ui_settings_rows(P) == (game ? 20 : 13))', 'pc_ui_settings_rows(P) == (game ? 27 : 20))'), ('pc_ui_settings_rows(P) == (game ? 21 : 14)', 'pc_ui_settings_rows(P) == (game ? 28 : 21)'))
+p = R / 'pc/tools/build_boot.py'; t = p.read_text(encoding='utf-8'); assert t.count('"enh_disc",') == 2; p.write_text(t.replace('"enh_disc",', '"enh_disc", "enh_panel",'), encoding='utf-8', newline='\n')
+sub('pc/src/project_settings.cpp', ('    I("enh_god", pc_enh_god),\n', '    I("enh_god", pc_enh_god),\n    I("enh_menu_ok", pc_enh_menu_ok),\n'), ('extern int pc_enh_reduced_flash, pc_enh_god; /* enhanced.c */\n', 'extern int pc_enh_reduced_flash, pc_enh_god, pc_enh_menu_ok; /* enhanced.c */\n'))
+sub('pc/tests/ui_settings_stubs.cpp', ('int pc_enh_reduced_flash, pc_enh_god, pc_enh_menu_art = 1;\n', 'int pc_enh_reduced_flash, pc_enh_god, pc_enh_menu_ok, pc_enh_menu_art = 1;\n'))
+p = R / 'pc/tests/ui_settings_probe.cpp'; t = p.read_text(encoding='utf-8'); assert t.count('Coming in this phase') == 2 and t.count(' / East"') == 2 and t.count('find(C, "qol_map_controls") + 1') == 1 and t.count('find(C, "qol_map_controls") + 2') == 1 and t.count('c.pad, "East"') == 1
+p.write_text(t.replace('Coming in this phase', 'Not available here').replace(' / East"', ' / B/Circle"').replace('c.pad, "East"', 'c.pad, "B/Circle"').replace('"bind_l2").pad, "Left trigger"', '"bind_l2").pad, "L2/LT"').replace('"bind_r2").pad, "Left stick"', '"bind_r2").pad, "L3"'), encoding='utf-8', newline='\n')
+p = R / 'pc/src/ui/ui_settings.cpp'; t = p.read_text(encoding='utf-8'); a = t.index('#include <'); p.write_text(t[:a] + '#include <algorithm>\n' + t[a:], encoding='utf-8', newline='\n')
+sub('pc/src/lua/lua_api_menu.cpp', ('MAX_PAGES = 16,', 'MAX_PAGES = 32,'))   # (one plugin has 17 now)
+sub('pc/src/ui/classic_options.c', ('            PUT(",");\n            TEXT_(QUIT_ID[q]);', '            PUT("%s", q ? "," : ""); /* (no pages stand before it) */\n            TEXT_(QUIT_ID[q]);'))

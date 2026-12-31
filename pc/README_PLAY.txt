@@ -1,7 +1,7 @@
 VAGRANT STORY ENHANCED - PC version (Windows and Steam Deck)
 
 WARNING: this game has lightning, spells and films that flash. If flashing light can harm you or someone watching, do not play it without
-asking a doctor. System > Accessibility > Reduced flashing softens the flashes, but it is no medical protection.
+asking a doctor. Settings > Accessibility > Reduced flashing softens the flashes, but it is no medical protection.
 
 You need your own disc: Vagrant Story (USA), SLUS-01040, unpatched (750,643,152 bytes, CRC32 EB695A2E,
 SHA1 38c63db6c49a06b91d87cd5a4e31b1ec68fe212c). Copy it into the folder   disks   of this folder:
@@ -9,7 +9,7 @@ SHA1 38c63db6c49a06b91d87cd5a4e31b1ec68fe212c). Copy it into the folder   disks 
   - inside a zip, or in numbered parts (.001, .002 ...), each in a zip or loose: copy all of them, nothing needs to be unpacked by hand.
 The game finds the right file by its checksum. A zip is unpacked once, at the first start (751 MB of room needed); after that the zip is no
 longer needed. A disc that already lies there as disks/SLUS-01040.bin is used as before. Without a disc a screen says what is missing; you
-can copy the disc in while it is open.
+can choose the file there, wherever it lies, or copy the disc in while it is open.
 
 START
   Windows      unpack the .tar.gz (Windows 11: right-click > Extract all; Windows 10: 7-Zip, or in a command prompt
@@ -18,7 +18,7 @@ START
                Browse > play.sh. If it does not start: right-click play.sh > Properties > Permissions > Is executable. Then play it
                from Gaming Mode. Controller layout: "Gamepad with Joystick Trackpad" or any gamepad template.
   The first start prepares the graphics card and takes longer.
-  Quit: menu (Y) > System > Quit to desktop, or hold Back (View) on the title screen. Window or full screen: System > Picture.
+  Quit: Settings (hold Back (View) + Start (Menu), or Esc) > Quit game, or hold Back (View) on the title screen. Window or full screen: Settings > Picture.
 
 YOUR PLAYSTATION SAVES
   Copy a memory card file (.mcd, .mcr) to   pc/save/card1.mcd   before the first start. Its saves are imported once; the file stays as it is.
@@ -29,18 +29,20 @@ BUTTONS (Xbox names; the game shows the pictures of the pad you use)
   Hold LT: shortcuts. Hold LT and tap RB or LB: choose a weapon, let go of LT: equip it.
   A as confirm instead: Options > Controls > Cross confirms.
 
-OPTIONS (menu > System)
-  Look               Original or Remastered with one switch, and Quality: Low, Handheld (Steam Deck), Balanced, Fine, High
-  Picture            window or full screen, smooth motion, brightness
+SETTINGS (at any time: hold Select + Start, that is Back (View) + Start (Menu), or press Esc; also: menu (Y) > System > Settings)
+  In the settings: A/Cross OK, B/Circle back (Controls > Menu accepts turns them round); on a keyboard the arrows, Enter and Esc.
+  The game stands still behind them.
+  Picture            window or full screen, brightness, smooth motion. Inside it: Look (Original or Remastered with one switch, and Quality: Low,
+                     Handheld (Steam Deck), Balanced, Fine, High), Graphics (light, resolution, textures), Interface (menus, their size, text)
   Widescreen         the shape of the picture
-  Graphics           light, resolution, textures
-  Accessibility      Reduced flashing, smallest text, God mode for quick test runs (both switches are off until you turn them on)
-  Interface          the menus and their size (100% on the Steam Deck), text, button pictures
-  Volume, Controls   loudness; the sticks, and Bindings for every key and button
-  Game options       fast travel, skipping of charge times, quick slots, save states
-  Enhanced balance   our changes to the fights, each with its own switch; off = the original rule
-  Enhanced help      weak-hit notes, weapon switch, chain messages, gear comparison, workshop preview, stick tilt
-  Plugins            crafting planner, storage extras, targeting help, first-person camera
+  Accessibility      Reduced flashing (off until you turn it on), smallest text
+  Volume             loudness, stereo or mono
+  Controls           Keyboard and Controller (every key and button), stick dead zone, which button accepts, the camera; the list of shortcuts
+  Game options       God mode for quick test runs (off until you turn it on), fast travel, skipping of charge times, quick slots. Inside it:
+                     Enhanced balance (our changes to the fights, each with its own switch; off = the original rule), Enhanced help (weak-hit notes,
+                     weapon switch, chain messages, gear comparison, workshop preview, stick tilt), Plugins (crafting planner and others)
+  Save states        ten slots: save now, load now
+  Reset game, Resume, Quit game
   F12 on a keyboard, Back + D-pad up on a pad: photo mode
 
 UPDATES
@@ -50,7 +52,7 @@ UPDATES
 
 IF SOMETHING GOES WRONG
   rood.log in this folder says what happened. Please note the room and what you were doing.
-  Too slow: System > Look: Look remastered and Quality handheld (or low) set everything together again, also a resolution
+  Too slow: Settings > Picture > Look: Look remastered and Quality handheld (or low) set everything together again, also a resolution
   or lighting that was changed on another page.
 
 HOW FAR IT IS TESTED
@@ -61,6 +63,16 @@ HOW FAR IT IS TESTED
   this folder.
 
 BUILDS
+  20 (30 December 2026) The settings are a panel of their own, with the rows all our games share: Picture, Widescreen, Accessibility, Volume, Controls,
+                        Game options, Save states, Reset game, Resume, Quit game. Hold Select + Start (Back + Start), or press Esc, to open it at any
+                        time, also on the title screen. A/Cross is OK there, B/Circle back, or the other way round (Controls > Menu accepts); the game's own menus
+                        keep their buttons.
+                        The other pages are inside these rows. God mode is under Game options. Your settings stay as they are.
+                        New: save and load the whole game from the panel, in ten slots.
+                        A start screen comes first: Play, Exit game, and a box to skip it from then on (back under Settings > Game options).
+                        Without a disc it lets you choose the file or zip, wherever it lies.
+                        Save states of build 19 do not load in this build; the game's own saves do.
+                        CRC32 of the program: Steam Deck (rood) 8780405C, Windows (rood.exe) A60E0D61
   19 (30 December 2026) Rings, clouds and other surfaces of spells and special attacks are placed among the walls as on the PlayStation: before, they
                         were drawn over the whole room. The last boss's strongest attack shows the tower again.
                         A foe that dies no longer flashes white for an instant.

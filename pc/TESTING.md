@@ -10,17 +10,18 @@ First check the number at the bottom left of the menu (Y): it must be the build 
 3. Light in rooms, lightning in the opening, the song when Start skips the opening film.
 4. Put the Deck to sleep in a room and in a fight, wake it. Does the game go on with picture, sound and buttons?
 
-## Reduced flashing (menu > System > Accessibility, off until you turn it on)
+## Reduced flashing (Settings > Accessibility, off until you turn it on)
 1. Turn it on, then walk through doors, open the menu, enter a story scene, die once. Rooms should come in as quickly as with it off;
    a very bright place may take a second or two to reach its full light.
 2. Cast spells and watch the opening with its lightning. Light should swell instead of flash.
 3. Does the game run as fast as with it off?
 
-## God mode (menu > System > Accessibility, off until you turn it on)
+## God mode (Settings > Game options, off until you turn it on)
 For looking at many places quickly. Ashley loses no HP, cannot die, and a fall into a pit puts him back at the door. Please note anything that still
 hurts or kills him. For judging how hard a fight is, turn it off.
 
-## Settings
+## Settings (hold Select + Start, or Esc on a keyboard)
+0. Do they open at once from the field and from a fight, and does the game go on where it was after Resume?
 1. Each page once. Every row should do what its text says and still be set after quitting and starting again.
 2. An update copied over the old folder must keep saves, settings and the disc.
 

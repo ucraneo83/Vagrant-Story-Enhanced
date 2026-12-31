@@ -22,9 +22,11 @@ god_on python3 -u $T/pc_god.py $C 47972 $HOME/vs/pc/cases 1
 disc python3 -I $T/disc_test.py
 discwin bash $T/disc_window_test.sh
 stick bash $T/stick_test.sh
+pad bash $T/pad_panel_test.sh
+panel bash $T/panel_test.sh panel_pics
 wide43 python3 -u $T/pc_wide.py $C 47981 4:3
 wide1610 python3 -u $T/pc_wide.py $C 47983 16:10
 wide169 python3 -u $T/pc_wide.py $C 47982 16:9
 X
 xargs -P ${JOBS:-4} -L 1 bash -c 'n=$0; timeout ${LIMIT:-100} "$@" > log/$n 2>&1; echo $? >> log/$n' < $O/jobs
-for f in equal switch equip blades shields armor pp_off pp_on menus camera save extras same look chain resume god_off god_on disc discwin stick wide43 wide1610 wide169; do echo "[$f] $(grep -E "all as expected|all correct|WRONG|CHECK|STOPPED|Error|lost|switching|did not start" log/$f | cut -c1-230 | tail -4 | tr '\n' ' ')"; done
+for f in equal switch equip blades shields armor pp_off pp_on menus camera save extras same look chain resume god_off god_on disc discwin stick pad panel wide43 wide1610 wide169; do echo "[$f] $(grep -E "all as expected|all correct|WRONG|CHECK|STOPPED|Error|lost|switching|did not start" log/$f | cut -c1-230 | tail -4 | tr '\n' ' ')"; done

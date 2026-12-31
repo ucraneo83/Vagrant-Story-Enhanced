@@ -21,7 +21,8 @@ int pc_enh_craft = 1;      /* the original-style workshop shows the result while
 
 int pc_enh_fine_scale = 1; /* with small_light: the picture is enlarged along its edges (downsample.glsl) */
 int pc_enh_reduced_flash = 0; /* Accessibility: no large part of the picture brightens quickly (vk_present.c); never on by itself */
-int pc_enh_god = 0; /* Accessibility: God mode, for test runs: Ashley loses no HP and cannot die (enhanced.zig); never on by itself */
+int pc_enh_menu_ok = 0; /* Controls: Menu accepts: 0 A/Cross, 1 B/Circle, in the settings and on the disc screen (enh_panel.c) */
+int pc_enh_god = 0; /* Game options: God mode, for test runs: Ashley loses no HP and cannot die (enhanced.zig); never on by itself */
 int pc_enh_small_light = 0, pc_enh_small_light_percent = 125; /* the light at the 3D picture's size, not the window's (vk_present.c); its lines, percent of the 3D picture's */
 int pc_enh_small_copy = 1; /* the pictures kept for the smooth motion: only what changed is copied (vk_hw.c); 0: whole, as the base does */
 int pc_enh_menu_art = 1; /* the modern menus in the game's own artwork (ui/ui_art.cpp); 0: the base's plain look */
@@ -119,16 +120,32 @@ static double title_clock(void)
     clock_gettime(CLOCK_MONOTONIC, &t);
     return t.tv_sec + t.tv_nsec * 1e-9;
 }
+/* The settings' shortcut, the same in all our projects: Select + Start, or Select + L3, held for a quarter of a second (Escape: boot_window.c). It works wherever the game reads its buttons: title, films,
+ * scenes, field, fights, menus. `pad` is what the game is about to see; the shortcut's buttons are taken out of it until all are let go. */
+int pc_enh_chord_pad; /* boot_gamepad.c: the shortcut as it is on the pad, however the game's buttons are bound */
+extern void pc_enh_panel_open(void);
+extern int pc_enh_pad_there(void) __attribute__((weak)); /* boot_gamepad.c */
+unsigned pc_enh_settings_buttons(unsigned pad)
+{
+    enum { SELECT = 0x100, L3 = 0x200, START = 0x800, SHOULDERS = 0xF };
+    static int held, kept;
+    const int chord = pc_enh_chord_pad || ((pad & SELECT) && (pad & (START | L3)) && !(pad & SHOULDERS)); /* (with the shoulders it is the game's own reset) */
+    kept = chord || (kept && (pad & (SELECT | START | L3)));
+    held = chord ? held + 1 : 0;
+    if (held == 15)
+        pc_enh_panel_open();
+    return kept ? pad & ~(unsigned)(SELECT | START | L3) : pad;
+}
 /* The two lines, while the title menu is up; 0: none. */
 int pc_enh_title_hint(char* menu, char* leave, int size)
 {
-    char y[32] = "Triangle", back[32] = "Select";
+    char back[32] = "Select";
     if (!&pc_game_phase || pc_game_phase != 1 || !&pc_title_input_ready || !pc_title_input_ready || !&vs_main_buttonsState) {
         title_held = 0;
         return 0;
     }
     /* (looked at here, with every picture shown: the title draws its menu only when something in it moves) */
-    if (!(vs_main_buttonsState & 0x100)) /* Select */
+    if ((vs_main_buttonsState & 0xFFFF) != 0x100) /* Select, alone */
         title_held = 0;
     else if (!title_held)
         title_held = title_clock();
@@ -137,8 +154,8 @@ int pc_enh_title_hint(char* menu, char* leave, int size)
         pc_quit_ask(2);
     }
     if (pc_enh_button_word)
-        pc_enh_button_word(4, y, sizeof y), pc_enh_button_word(8, back, sizeof back);
-    snprintf(menu, (size_t)size, "In the game, %s opens the menu. Settings and Quit are there under System.", y);
-    snprintf(leave, (size_t)size, title_held > 0 ? "Keep holding %s to exit the game ..." : "Hold %s here to exit the game", back);
+        pc_enh_button_word(8, back, sizeof back);
+    snprintf(menu, (size_t)size, "Menu: %s", pc_enh_pad_there && pc_enh_pad_there() ? "hold Select + Start" : "Esc");
+    snprintf(leave, (size_t)size, title_held > 0 ? "Quit game: keep holding %s ..." : "Quit game: hold %s", back);
     return 1;
 }

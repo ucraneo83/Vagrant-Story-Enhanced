@@ -4,6 +4,7 @@ python3 -I tools/pc/package.py deck $D | tail -1; cp $D/{rood,play.sh,README.txt
 bash tools/pc/check_glibc.sh $T/rood
 timeout 150 python3 tests/pc_deckquick.py $T game/PC-tests/keep/card.mcd 48031 null
 pack() { # SOURCE ARCHIVE PROGRAM
+mkdir -p ~/vs/tmp; export TMPDIR=~/vs/tmp # (/tmp is held in memory)
   W=$(mktemp -d); G=$W/VagrantStoryEnhanced; mkdir $G; (cd "$1"; tar cf - --exclude=./disks --exclude=./pc/save --exclude=./pc/user --exclude=./pc/build --exclude=./pc/tools --exclude=./speedtest_result.txt --exclude='*.log' --exclude=__pycache__ .) | tar xf - -C $G
   (cd $G; mkdir -p disks pc/save pc/user pc/build); [ $(find $W -type f | grep -ciE 'SLUS-01040|\.bin$|\.mcd$') = 0 ] || { echo "PRIVATE FILES INSIDE"; exit 1; }; [ $(find $W -type f -size +20M | wc -l) = 1 ] || { echo "MORE THAN ONE PROGRAM INSIDE"; exit 1; }
   odd=$(ls $G | grep -vxE 'README.txt|TESTING.md|disks|licenses|lighting|pc|play.sh|play.bat|rood|rood.exe' || true); [ -z "$odd" ] || { echo "NOT PART OF THE GAME: $odd"; exit 1; }   # build 15 for Windows carried speedtest_result.txt

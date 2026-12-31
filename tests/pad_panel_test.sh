@@ -1,0 +1,3 @@
+# pad_panel_test.sh   a real controller's way into the settings, without the game (WSL, 20 s, no ticket)
+mkdir -p ~/vs/tmp; export TMPDIR=~/vs/tmp; H=$(cd "$(dirname "$0")/.." && pwd); R=~/vs/pc/rood-boi; T=$(mktemp -d); trap "rm -rf $T" EXIT; git -C $R archive HEAD pc | tar x -C $T; git -C $R archive HEAD | tar x -C $T; python3 -I $H/pc/apply.py $T > /dev/null || exit 1; cd $T/pc
+L=$(ls -t $HOME/.cache/rood-boi/third-party/sdl3-linux64-*/libSDL3.a | head -1); gcc -std=gnu2x -O1 -w -DROOD_PC -Isrc -Ithird_party/SDL3/include $H/tests/pad_panel_test.c src/boot_gamepad.c src/boot_controller.c src/enhanced.c $L -lm -lpthread -ldl -Wl,--unresolved-symbols=ignore-all -no-pie -o t && SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1 ./t 2> err; r=$?; [ $r -gt 1 ] && tail -3 err; exit $r

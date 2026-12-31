@@ -37,9 +37,10 @@ $p = Start-Game; Start-Sleep 5; See $p '1-no-disc'
 Copy-Item "$Disc\*" "$G\disks"; $t = Get-Date; $seen = 0
 while (-not $p.HasExited -and ((Get-Date) - $t).TotalSeconds -lt 120 -and -not (Test-Path "$G\disks\SLUS-01040.bin")) { Start-Sleep -Milliseconds 700; $p.Refresh(); if (-not $seen -and (Test-Path "$G\disks\SLUS-01040.bin.part") -and (Get-Item "$G\disks\SLUS-01040.bin.part").Length -gt 60MB) { See $p '2-unpacking'; $seen = 1 } }
 "disc ready $([int]((Get-Date) - $t).TotalSeconds) s after the zips were copied, seen working: $seen"
-Start-Sleep 45; See $p '3-first-start'
+Start-Sleep 4; See $p '3-start-screen'   # (with Play: a program without a script waits there)
 if (-not $p.HasExited) { Stop-Process -Id $p.Id; $p.WaitForExit(8000) | Out-Null }
-$p = Start-Game; Start-Sleep 40; See $p '4-later-start'
+Set-Content "$G\pc\user\start.txt" 'skip 1'   # as the box "Skip this screen next time" leaves it
+$p = Start-Game; Start-Sleep 45; See $p '4-in-the-game'
 if (-not $p.HasExited) { Stop-Process -Id $p.Id; $p.WaitForExit(8000) | Out-Null }
 Get-Content "$G\rood.log" | Select-String -Pattern '^\[disc\]|rror|Vulkan|\[vk\]' | Select-Object -First 8 | ForEach-Object { $_.Line }
 if ($script:ok -and $seen) { 'OPENS ON WINDOWS (look at the pictures)' } else { 'NOT AS WANTED'; exit 1 }
