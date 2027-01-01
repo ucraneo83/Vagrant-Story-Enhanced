@@ -59,7 +59,7 @@ HOW FAR IT IS TESTED
   The whole game was played by scripts from a new game to the credits on the Linux program, without picture (builds 15 and 17), and most of the optional
   rooms too. The Windows program (build 17) was played by a script with its picture, nearly up to the end, on one PC (GeForce GTX 1650), and the
   pictures were looked at. This build passed our automatic tests. On a real Steam Deck parts of the game were played by hand with earlier builds;
-  how fast this build runs there has not been measured yet, and nobody has played the Windows version by hand for long. What to try: TESTING.md in
+  how fast this build runs there has not been measured yet. What to try: TESTING.md in
   this folder.
 
 BUILDS
